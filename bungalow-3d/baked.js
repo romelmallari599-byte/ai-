@@ -30,6 +30,6 @@ export async function loadBaked(renderer,mats,progress=()=>{}){
     const p=new T.BufferAttribute(q,4,true);g.setAttribute('position',p);g.setAttribute('normal',new T.BufferAttribute(n,4,true));g.setAttribute('uv',new T.BufferAttribute(U,2));
     c.k==='a'?g.setAttribute('lmuv',new T.BufferAttribute(new Uint16Array(bin,c.o[3],c.v*2),2,true)):g.setAttribute('lit',new T.BufferAttribute(new Uint16Array(bin,c.o[3],c.v*4),4,true));
     g.setIndex(new T.BufferAttribute(c.b32?new Uint32Array(bin,c.o[4],c.i):new Uint16Array(bin,c.o[4],c.i),1));g.computeBoundingSphere();
-    const m=new T.Mesh(g,mat(c));m.position.fromArray(meta.lo);m.scale.fromArray(size);m.castShadow=true;m.userData.furn=!!c.f;m.userData.out=c.r==='out';const q=c.m.match(/^doorh?-(\d)$/);if(q){const[a,b]=doors[q[1]],v=pivots[q[1]];m.position.x-=X(a);m.position.z-=Z(b);v.add(m)}else group.add(m)}
+    const m=new T.Mesh(g,mat(c));m.position.fromArray(meta.lo);m.scale.fromArray(size);m.castShadow=true;m.userData.furn=!!c.f;m.userData.out=c.r==='out';const dm=c.m.match(/^doorh?-(\d)$/);if(dm){const[a,b]=doors[dm[1]],v=pivots[dm[1]];m.position.x-=X(a);m.position.z-=Z(b);v.add(m)}else group.add(m)}
   for(const v of pivots)group.add(v);Object.assign(group.userData,{pivots,doorK});
   return group}
