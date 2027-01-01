@@ -127,7 +127,7 @@ $('code').innerHTML=[['Setback sa harap','4.50 m','4.50 m'],['Setback sa gilid',
  ['Bedroom','6.00 m², 2.00 m','9.45 m², 2.70 m'],['Kitchen','3.00 m², 1.50 m','3.61 m², 1.85 m'],['Dirty kitchen','3.00 m², 1.50 m','3.06 m², 1.70 m'],['Toilet and bath','1.20 m², 0.90 m*','2.52 m², 1.40 m'],['Bintana ng kwarto','10% ng sahig, min 1.00 m²','min 1.26 m²'],['Bintana ng T&amp;B','5% ng sahig','0.30 m²'],
  ['Hallway*','1.10 m','1.10 m'],['Main door*','0.90 × 2.00 m','0.94 × 2.06 m'],['Baitang*','taas max 0.20 m','0.15 m'],['Parking','2.50 × 5.00 m','2.50 × 5.00 m']].map(r=>`<tr>${r.map(c=>`<td>${c}`).join('')}`).join('');
 
-const shots=[['harap','Harap'],['sala','Sala at dining']];
+const shots=[['harap','Harap'],['sala','Sala at dining'],['kusina','Kitchen'],['kwarto','Bedroom 01'],['dollhouse','Kita ang loob'],['taas','Lean-to na bubong'],['likod','Likod']];
 $('shots').innerHTML=shots.map(([f,t],i)=>`<button id="shot-${i}" data-i="${i}"><img src="renders/${f}.jpg" alt="${t}" loading="lazy"><span>${t}</span></button>`).join('');
 $('shots').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[f,t]=shots[b.dataset.i];$('shot').querySelector('img').src=`renders/${f}.jpg`;$('shot').querySelector('img').alt=t;$('shot').hidden=false;$('shot-close').focus()};
 $('shot-close').onclick=()=>{$('shot').hidden=true};addEventListener('keydown',e=>{if(e.key==='Escape')$('shot').hidden=true});
