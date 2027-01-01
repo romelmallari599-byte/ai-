@@ -6,7 +6,7 @@
 <title>Bungalow 3D</title>
 <meta name="claude:search" content="Realistic interactive 3D model of a three-bedroom bungalow with a lean-to roof on a 9 by 23 metre lot, raised 1.6 metres against flooding, with a firewall, sloped driveway, garage and front terrace, adapted from a hand-drawn floor plan to Philippine building code setbacks. Rotate and zoom the house, lift off the roof, cut the walls, see room sizes and a code checklist, walk through it at eye level, or open photo-like renders. Also: floor plan viewer, house walkthrough, dollhouse view, architectural render.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Figtree:wght@400;600&display=swap">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f6f6f4,#1d2024);--line:light-dark(#c9ccd1,#363b42);--ink:light-dark(#23262b,#eceef0);--soft:light-dark(#5b616a,#a9b0b9);--panel:light-dark(#ffffff,#272b30);--red:light-dark(#b01e33,#c9374b);--hi:light-dark(#fbe9eb,#45262c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -16,6 +16,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system
 #stage{position:relative;overflow:hidden;touch-action:none;cursor:grab}
 #stage:active{cursor:grabbing}
 canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+section .chips{margin-top:8px}.chips button{font-size:15px;padding:0 11px}
 h1,h2,.tag,.dim{font-family:"Architects Daughter","Comic Sans MS",cursive;font-weight:400}
 h1{font-size:36px;line-height:1.05;margin:0}
 h2{font-size:19px;margin:0}
@@ -92,6 +93,17 @@ ul{margin:8px 0 0;padding-left:18px;font-size:15px}li{margin-bottom:6px}
     <button id="t-tags" aria-pressed="true">Pangalan</button>
     <button id="t-dims" aria-pressed="true">Sukat</button>
   </div>
+  <section>
+    <h2>Mga anggulo</h2>
+    <p class="note">Labas: puwede pang iikot. Loob: puwede pang lakarin.</p>
+    <div class="row chips"><button data-a="harap">Harap</button><button data-a="harap2">Harap 2</button><button data-a="terrace">Terrace</button><button data-a="garahe">Garahe</button><button data-a="likod">Likod</button><button data-a="taas">Taas</button><button data-a="dollhouse">Walang bubong</button></div>
+    <div class="row chips"><button data-a="sala">Sala</button><button data-a="sala2">Sala 2</button><button data-a="dining">Dining</button><button data-a="kusina">Kusina</button><button data-a="kwarto">Bedroom 01</button><button data-a="kwarto2">Bedroom 02</button><button data-a="kwarto3">Bedroom 03</button><button data-a="banyo">Toilet 01</button><button data-a="banyo2">Toilet 02</button><button data-a="dirty">Dirty kitchen</button></div>
+  </section>
+  <section>
+    <h2>Kalidad</h2>
+    <div class="row chips"><button data-q="mababa">Mababa</button><button data-q="gitna">Katamtaman</button><button data-q="mataas">Mataas</button><button data-q="ultra">Ultra</button></div>
+    <p class="note">Mababa para sa cellphone, Mataas para sa RX 6600. Kusang bumababa kung bumagal, hangga't hindi ka pumipili.</p>
+  </section>
   <label for="cut">Taas ng hiwa ng pader <output id="cutv" for="cut"></output>
     <input id="cut" type="range" min="0.3" max="2.7" step="0.1" value="1.5"></label>
   <section>
@@ -105,6 +117,18 @@ ul{margin:8px 0 0;padding-left:18px;font-size:15px}li{margin-bottom:6px}
     <p class="note">* Galing sa alam kong code, hindi ko pa na-check sa kopya ng IRR. Ipa-confirm sa Office of the Building Official.</p>
   </section>
   <section>
+    <h2>Saan galing ang mga sukat</h2>
+    <table><thead><tr><th>Sukat<th>Galing sa</thead><tbody>
+      <tr><td>Lote, 9 × 23 m<td>Sa iyo
+      <tr><td>Taas ng garahe, 1.50 m<td>Sa iyo (baha)
+      <tr><td>Setback, kisame, pinto, hallway<td>NBCP
+      <tr><td>Laki ng mga kwarto<td>Tantiya ko, mula sa drawing mo
+      <tr><td>Sahig 1.60 m, ramp 11.5 m, bubong 6°<td>Tantiya ko
+      <tr><td>Bintana, muwebles, bakod, hardin<td>Tantiya ko
+      <tr><td>Lupa at puno sa paligid<td>Imbento lang, hindi sinukat
+    </tbody></table>
+  </section>
+  <section>
     <h2>Mga binago</h2>
     <ul>
       <li>Firewall sa kaliwa, kung saan malakas ang araw. Walang bintana roon. 18 m ang haba at 0.45 m ang taas sa ibabaw ng bubong.</li>
@@ -115,7 +139,7 @@ ul{margin:8px 0 0;padding-left:18px;font-size:15px}li{margin-bottom:6px}
       <li>May sariling toilet na ang Bedroom 01.</li>
     </ul>
   </section>
-  <p class="note">Sukat sa loob ng pader ang nakalista sa mga kwarto. Disenyo pa lang ito: kailangan ng structural engineer para sa tambak, retaining wall at firewall. Render ng mismong 3D model ang mga litrato. CC0 ang mga materyales at muwebles (Poly Haven, ambientCG); ang mga puno ay gawa sa EZ-Tree (MIT).</p>
+  <p class="note">Sukat sa loob ng pader ang nakalista sa mga kwarto. Disenyo pa lang ito: kailangan ng structural engineer para sa tambak, retaining wall at firewall. Kuha sa mismong 3D na ito ang mga litrato. CC0 ang mga materyales at muwebles (Poly Haven, ambientCG); ang mga puno ay gawa sa EZ-Tree (MIT).</p>
 </aside>
 
 <script type="module">

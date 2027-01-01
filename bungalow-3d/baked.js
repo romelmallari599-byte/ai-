@@ -2,12 +2,13 @@
 import * as T from 'three';
 import {doors,X,Z} from './plan.js';
 
-export async function loadBaked(renderer,mats,progress=()=>{}){
+// ext: light for the outside walls, roof and paving. It holds sky and bounced light only; the sun stays live.
+export async function loadBaked(renderer,mats,progress=()=>{},ext=false){
   const doorK={value:1};
-  const{meta,data}=await import('./light/house.js');progress(.5);
+  const{meta,data}=await import(ext?'./light/ext.js':'./light/house.js');progress(.5);
   if(meta.plan!==3)return new T.Group(); // light baked for an older plan: fall back to live light
   const bin=Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer,img=new T.TextureLoader();
-  const map=await img.loadAsync('light/map.jpg');map.colorSpace=T.NoColorSpace;map.generateMipmaps=false;map.minFilter=T.LinearFilter; // mipmaps would bleed between faces
+  const map=await img.loadAsync(ext?'light/ext.jpg':'light/map.jpg');map.colorSpace=T.NoColorSpace;map.generateMipmaps=false;map.minFilter=T.LinearFilter; // mipmaps would bleed between faces
   progress(.7);
   // one reflection probe per room, decoded to real brightness
   const pm=new T.PMREMGenerator(renderer),env={};
@@ -18,11 +19,11 @@ export async function loadBaked(renderer,mats,progress=()=>{}){
   const by=new Map();for(const m of mats)by.has(m.name)||by.set(m.name,m);
   const cache=new Map(),group=new T.Group(),pivots=doors.map(([a,b,c,d,,x,z])=>{const g=new T.Group(),t=Math.atan2(-z,x)-Math.atan2(-(d-b),c-a);g.position.set(X(a),0,Z(b));g.userData.shut=Math.atan2(Math.sin(t),Math.cos(t));return g}),size=meta.hi.map((h,i)=>h-meta.lo[i]);group.name='baked';
   const mat=c=>{const id=c.r+c.m+c.k;if(cache.has(id))return cache.get(id);const b=by.get(c.m);if(!b)console.warn('no material',c.m);const m=(b||new T.MeshStandardMaterial()).clone();m.name=c.m;if(c.m==='plinth'){m.polygonOffset=true;m.polygonOffsetFactor=m.polygonOffsetUnits=2}if(env[c.r]){m.envMap=env[c.r];m.envMapIntensity=1}
-    const atlas=c.k==='a',dk=/^doorh?-[17]$/.test(c.m);m.customProgramCacheKey=()=>'baked-'+c.k+dk;
+    const atlas=c.k==='a',dk=/^doorh?-[17]$/.test(c.m);m.customProgramCacheKey=()=>'baked-'+c.k+dk+ext;
     m.onBeforeCompile=s=>{s.uniforms.lmT={value:map};s.uniforms.doorK=doorK;
       s.vertexShader=(atlas?'attribute vec2 lmuv;centroid varying vec2 vLm;\n':'attribute vec3 lit;centroid varying vec3 vLm;\n')+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLm='+(atlas?'lmuv':'lit')+';');
-      s.fragmentShader=(dk?'uniform float doorK;\n':'')+(atlas?'uniform sampler2D lmT;centroid varying vec2 vLm;\n':'centroid varying vec3 vLm;\n')+s.fragmentShader.replace('#include <aomap_fragment>',`vec3 bl=${atlas?'texture2D(lmT,vLm).rgb':'clamp(vLm,0.,1.)'};bl=(exp2(bl*${meta.stops.toFixed(1)})-1.)*${(meta.lo2*1.2).toFixed(5)};${dk?'bl*=doorK;':''}
-        float occ=clamp(dot(bl,vec3(.333))*9.,.25,1.);${env[c.r]?'bl*=clamp((dot(getIBLIrradiance(normal),vec3(.333))+.002)/(dot(getIBLIrradiance(nonPerturbedNormal),vec3(.333))+.002),.35,2.2);':''}reflectedLight.directDiffuse=vec3(0.);reflectedLight.directSpecular=vec3(0.);reflectedLight.indirectDiffuse=material.diffuseColor*bl;reflectedLight.indirectSpecular*=occ${c.r==='out'?'':'*1.2'};`).replace('#include <lights_fragment_begin>',T.ShaderChunk.lights_fragment_begin.replaceAll('NUM_DIR_LIGHTS > 0','0 > 1')) // the sun is already in the bake
+      s.fragmentShader=(dk?'uniform float doorK;\n':'')+(atlas?'uniform sampler2D lmT;centroid varying vec2 vLm;\n':'centroid varying vec3 vLm;\n')+s.fragmentShader.replace('#include <aomap_fragment>',`vec3 bl=${atlas?'texture2D(lmT,vLm).rgb':'clamp(vLm,0.,1.)'};bl=(exp2(bl*${meta.stops.toFixed(1)})-1.)*${(meta.lo2*1.2).toFixed(5)};${dk?'bl*=doorK;':''}${ext?'bl*=clamp(1.+1.1*dot(normal-nonPerturbedNormal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz),.5,1.6);':''}
+        ${ext?'bl=mix(bl,vec3(dot(bl,vec3(.25,.6,.15))),.4)*.72;':''}float occ=clamp(dot(bl,vec3(.333))*9.,.25,1.);${env[c.r]?'bl*=clamp((dot(getIBLIrradiance(normal),vec3(.333))+.002)/(dot(getIBLIrradiance(nonPerturbedNormal),vec3(.333))+.002),.35,2.2);':''}${ext?'':'reflectedLight.directDiffuse=vec3(0.);reflectedLight.directSpecular=vec3(0.);'}reflectedLight.indirectDiffuse=material.diffuseColor*bl;reflectedLight.indirectSpecular*=occ${c.r==='out'?'':'*1.2'};`).replace('#include <lights_fragment_begin>',ext?T.ShaderChunk.lights_fragment_begin.replace(/(getDirectionalLightInfo[\s\S]*?)RE_Direct\(/,'$1if(UNROLLED_LOOP_INDEX==0)RE_Direct('):T.ShaderChunk.lights_fragment_begin.replaceAll('NUM_DIR_LIGHTS > 0','0 > 1')) // the sun is already in the bake
         .replace('#include <opaque_fragment>','outgoingLight=min(max(outgoingLight,vec3(0.)),vec3(6.));\n#include <opaque_fragment>')};
     cache.set(id,m);return m};
   for(const c of meta.chunks){const g=new T.BufferGeometry(),q=new Uint16Array(bin,c.o[0],c.v*4),n=new Int8Array(bin,c.o[1],c.v*4),u=new Uint16Array(bin,c.o[2],c.v*2),U=new Float32Array(c.v*2);
@@ -30,6 +31,6 @@ export async function loadBaked(renderer,mats,progress=()=>{}){
     const p=new T.BufferAttribute(q,4,true);g.setAttribute('position',p);g.setAttribute('normal',new T.BufferAttribute(n,4,true));g.setAttribute('uv',new T.BufferAttribute(U,2));
     c.k==='a'?g.setAttribute('lmuv',new T.BufferAttribute(new Uint16Array(bin,c.o[3],c.v*2),2,true)):g.setAttribute('lit',new T.BufferAttribute(new Uint16Array(bin,c.o[3],c.v*4),4,true));
     g.setIndex(new T.BufferAttribute(c.b32?new Uint32Array(bin,c.o[4],c.i):new Uint16Array(bin,c.o[4],c.i),1));g.computeBoundingSphere();
-    const m=new T.Mesh(g,mat(c));m.position.fromArray(meta.lo);m.scale.fromArray(size);m.castShadow=true;m.userData.furn=!!c.f;m.userData.out=c.r==='out';const dm=c.m.match(/^doorh?-(\d)$/);if(dm){const[a,b]=doors[dm[1]],v=pivots[dm[1]];m.position.x-=X(a);m.position.z-=Z(b);v.add(m)}else group.add(m)}
-  for(const v of pivots)group.add(v);Object.assign(group.userData,{pivots,doorK});
+    const m=new T.Mesh(g,mat(c));m.position.fromArray(meta.lo);m.scale.fromArray(size);m.castShadow=!0;m.receiveShadow=ext;m.userData.furn=!!c.f;m.userData.out=c.r==='out';const dm=c.m.match(/^doorh?-(\d)$/);if(dm){const[a,b]=doors[dm[1]],v=pivots[dm[1]];m.position.x-=X(a);m.position.z-=Z(b);v.add(m)}else group.add(m)}
+  for(const v of pivots)group.add(v);Object.assign(group.userData,{pivots,doorK,env});
   return group}
