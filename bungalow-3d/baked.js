@@ -1,0 +1,30 @@
+// The house with light baked in Blender: used whenever the roof is on, so walking inside looks like the renders.
+import * as T from 'three';
+
+export async function loadBaked(renderer,mats,progress=()=>{}){
+  const{meta,data}=await import('./light/house.js');progress(.5);
+  const bin=Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer,img=new T.TextureLoader();
+  const map=await img.loadAsync('light/map.jpg');map.colorSpace=T.NoColorSpace;map.generateMipmaps=false;map.minFilter=T.LinearFilter; // mipmaps would bleed between faces
+  progress(.7);
+  // one reflection probe per room, decoded to real brightness
+  const pm=new T.PMREMGenerator(renderer),env={};
+  await Promise.all([...new Set(meta.chunks.map(c=>c.r))].filter(r=>r!=='out').map(async r=>{const t=await img.loadAsync(`light/${r}.jpg`),w=t.image.width,h=t.image.height,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(t.image,0,0);
+    const s=g.getImageData(0,0,w,h).data,f=new Uint16Array(w*h*4);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=(y*w+x)*4,b=((h-1-y)*w+x)*4;for(let k=0;k<3;k++)f[b+k]=T.DataUtils.toHalfFloat(meta.lo2*2**(s[a+k]/255*meta.stops));f[b+3]=15360}
+    const d=new T.DataTexture(f,w,h,T.RGBAFormat,T.HalfFloatType);d.mapping=T.EquirectangularReflectionMapping;d.minFilter=d.magFilter=T.LinearFilter;d.needsUpdate=true;env[r]=pm.fromEquirectangular(d).texture;d.dispose();t.dispose()}));
+  progress(.9);
+  const by=new Map();for(const m of mats)by.has(m.name)||by.set(m.name,m);
+  const cache=new Map(),group=new T.Group(),size=meta.hi.map((h,i)=>h-meta.lo[i]);group.name='baked';
+  const mat=c=>{const id=c.r+c.m+c.k;if(cache.has(id))return cache.get(id);const b=by.get(c.m);if(!b)console.warn('no material',c.m);const m=(b||new T.MeshStandardMaterial()).clone();m.name=c.m;if(c.m==='plinth'){m.polygonOffset=true;m.polygonOffsetFactor=m.polygonOffsetUnits=2}if(env[c.r]){m.envMap=env[c.r];m.envMapIntensity=1}
+    const atlas=c.k==='a';m.customProgramCacheKey=()=>'baked-'+c.k;
+    m.onBeforeCompile=s=>{s.uniforms.lmT={value:map};
+      s.vertexShader=(atlas?'attribute vec2 lmuv;centroid varying vec2 vLm;\n':'attribute vec3 lit;centroid varying vec3 vLm;\n')+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLm='+(atlas?'lmuv':'lit')+';');
+      s.fragmentShader=(atlas?'uniform sampler2D lmT;centroid varying vec2 vLm;\n':'centroid varying vec3 vLm;\n')+s.fragmentShader.replace('#include <aomap_fragment>',`vec3 bl=${atlas?'texture2D(lmT,vLm).rgb':'clamp(vLm,0.,1.)'};bl=(exp2(bl*${meta.stops.toFixed(1)})-1.)*${(meta.lo2*1.2).toFixed(5)};
+        float occ=clamp(dot(bl,vec3(.333))*9.,.25,1.);${env[c.r]?'bl*=clamp((dot(getIBLIrradiance(normal),vec3(.333))+.002)/(dot(getIBLIrradiance(nonPerturbedNormal),vec3(.333))+.002),.35,2.2);':''}reflectedLight.directDiffuse=vec3(0.);reflectedLight.directSpecular=vec3(0.);reflectedLight.indirectDiffuse=material.diffuseColor*bl;reflectedLight.indirectSpecular*=occ${c.r==='out'?'':'*1.2'};`).replace('#include <opaque_fragment>','outgoingLight=min(max(outgoingLight,vec3(0.)),vec3(6.));\n#include <opaque_fragment>')};
+    cache.set(id,m);return m};
+  for(const c of meta.chunks){const g=new T.BufferGeometry(),q=new Uint16Array(bin,c.o[0],c.v*4),n=new Int8Array(bin,c.o[1],c.v*4),u=new Uint16Array(bin,c.o[2],c.v*2),U=new Float32Array(c.v*2);
+    for(let i=0;i<c.v;i++){U[i*2]=u[i*2]/65535*c.u[2]+c.u[0];U[i*2+1]=u[i*2+1]/65535*c.u[3]+c.u[1]}
+    const p=new T.BufferAttribute(q,4,true);g.setAttribute('position',p);g.setAttribute('normal',new T.BufferAttribute(n,4,true));g.setAttribute('uv',new T.BufferAttribute(U,2));
+    c.k==='a'?g.setAttribute('lmuv',new T.BufferAttribute(new Uint16Array(bin,c.o[3],c.v*2),2,true)):g.setAttribute('lit',new T.BufferAttribute(new Uint16Array(bin,c.o[3],c.v*4),4,true));
+    g.setIndex(new T.BufferAttribute(c.b32?new Uint32Array(bin,c.o[4],c.i):new Uint16Array(bin,c.o[4],c.i),1));g.computeBoundingSphere();
+    const m=new T.Mesh(g,mat(c));m.position.fromArray(meta.lo);m.scale.fromArray(size);m.castShadow=true;m.userData.furn=!!c.f;m.userData.out=c.r==='out';group.add(m)}
+  return group}

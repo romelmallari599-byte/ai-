@@ -4,14 +4,15 @@
 import * as T from 'three';
 import {S,FL,WH,X,Z,rooms} from './plan.js';
 import {build} from './build.js';
+import {loadBaked} from './baked.js';
 const $=i=>document.getElementById(i),stage=$('stage');
 const small=matchMedia('(pointer:coarse)').matches||innerWidth<700,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 export async function start(){
 const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,small?1.75:2));renderer.toneMapping=T.ACESFilmicToneMapping;
+renderer.setPixelRatio(Math.min(devicePixelRatio,small?1.75:2));renderer.toneMapping=T.NoToneMapping; // tone mapping happens in the last pass
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
-const house=await build({light:small,progress:p=>{$('bar').style.width=p*100+'%'}});
+const house=await build({light:small,progress:p=>{$('bar').style.width=p*75+'%'}});
 stage.prepend(renderer.domElement);
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(32,1,.06,600);scene.add(house.world);
 
@@ -35,7 +36,13 @@ scene.add(dome);scene.fog=new T.Fog(0xa9bccb,60,480);
   m.frustumCulled=false;scene.add(m)}}
 const amb={value:1};
 for(const m of new Set(house.mats)){const old=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{old?.call(m,s,r);s.uniforms.ambK=amb;s.fragmentShader='uniform float ambK;\n'+s.fragmentShader.replace('#include <lights_fragment_maps>',T.ShaderChunk.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );','iblIrradiance += getIBLIrradiance( geometryNormal )*ambK;').replace('radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );','radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness )*mix(ambK,1.,.35);'))};m.customProgramCacheKey=()=>m.name==='lawn'?'lawn':'std'}
-const room=new T.HemisphereLight(0xfffaf3,0xf3e8da,0);scene.add(room); // light bounced around indoors
+const baked=await loadBaked(renderer,house.mats,p=>{$('bar').style.width=75+p*25+'%'});scene.add(baked);
+// parts of the live model that the baked copy replaces
+const live=new Set(['wall','glass','roof','fascia','soffit','lamp']),keep=m=>live.has(m.material.name)||/glass/i.test(m.material.name);
+const bakedNames=new Set(baked.children.map(m=>m.material.name));
+const useBaked=on=>{baked.visible=on;for(const m of baked.children)m.visible=st.furn||!m.userData.furn;
+  for(const g of[house.walls,house.roof,house.kitchen,house.furniture,house.high])g.traverse(m=>{if(m.isMesh)m.visible=!on||keep(m)});
+  house.site.traverse(m=>{if(m.isMesh&&!keep(m)&&bakedNames.has(m.material.name))m.visible=!on||(m.material.name==='plinth'&&st.view!=='lakad')})};
 const light=(size,k)=>{const l=new T.DirectionalLight(0xffffff,0);l.castShadow=true;l.shadow.mapSize.set(size,size);Object.assign(l.shadow.camera,{left:-14.5,right:14.5,top:14.5,bottom:-14.5,near:1,far:70});l.shadow.bias=-.0003;l.shadow.normalBias=k;scene.add(l);return l};
 const sun=light(small?2048:4096,.012),sky=light(1024,.045);sun.color.set(0xffe9cc);
 const SUNI=5.2,SKY=new T.Color(.62,.78,1),SKYI=.62;
@@ -48,23 +55,27 @@ const shot=mk(T.HalfFloatType,4),acc=[mk(float?T.FloatType:T.HalfFloatType),mk(f
 const quad=new T.Mesh(new T.PlaneGeometry(2,2)),qs=new T.Scene().add(quad),qc=new T.OrthographicCamera(-1,1,1,-1,0,1);quad.frustumCulled=false;
 const vs='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const mixM=new T.ShaderMaterial({vertexShader:vs,uniforms:{a:{value:null},b:{value:null},k:{value:1}},fragmentShader:'uniform sampler2D a,b;uniform float k;varying vec2 u;void main(){gl_FragColor=vec4(mix(texture2D(a,u).rgb,min(texture2D(b,u).rgb,vec3(24.)),k),1.);}',depthTest:false,depthWrite:false,toneMapped:false});
-const outM=new T.ShaderMaterial({vertexShader:vs,uniforms:{a:{value:null},b:{value:null},k:{value:0},e:{value:1}},fragmentShader:`uniform sampler2D a,b;uniform float k,e;varying vec2 u;void main(){vec3 c=mix(texture2D(a,u).rgb,texture2D(b,u).rgb,k)*e;vec2 q=u-.5;c*=1.-dot(q,q)*.28;gl_FragColor=vec4(c,1.);
- #include <tonemapping_fragment>
+const outM=new T.ShaderMaterial({vertexShader:vs,uniforms:{a:{value:null},b:{value:null},k:{value:0},e:{value:1},wb:{value:new T.Vector3(1,1,1)}},fragmentShader:`uniform sampler2D a,b;uniform float k,e;uniform vec3 wb;varying vec2 u;
+// AgX film curve with a bit more contrast, close to the Blender renders
+vec3 film(vec3 c){const mat3 A=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104),B=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116);
+ c=clamp((log2(max(A*c,1e-10))+12.47393)/16.5,0.,1.);vec3 x=c*c,y=x*x;c=15.5*y*x-40.14*y*c+31.96*y-6.868*x*c+.4298*x+.1191*c-.00232;
+ c=pow(max(c,0.),vec3(1.22));float l=dot(c,vec3(.2126,.7152,.0722));c=l+(c-l)*1.06;c=B*c;return pow(clamp(c,0.,1.),vec3(2.2));}
+void main(){vec3 c=mix(texture2D(a,u).rgb,texture2D(b,u).rgb,k)*e*wb;vec2 q=u-.5;c*=1.-dot(q,q)*.28;gl_FragColor=vec4(film(c),1.);
  #include <colorspace_fragment>
 }`,depthTest:false,depthWrite:false});
 const pass=(m,t)=>{quad.material=m;renderer.setRenderTarget(t);renderer.render(qs,qc)};
 const halton=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r};
 const MAX=small?72:128;let n=0,cleanAt=0,expo=1,shadowOld=true;
 const W=()=>renderer.domElement.width,H=()=>renderer.domElement.height;
-const drawQuick=()=>{cam.clearViewOffset();aim(sun,SUN);sun.intensity=SUNI;sky.visible=false;{const i=inside();amb.value=i?.05:.8;room.intensity=i?1.15:0}
+const drawQuick=()=>{cam.clearViewOffset();aim(sun,SUN);sun.intensity=SUNI;sky.visible=false;amb.value=.8;
   if(shadowOld){renderer.shadowMap.needsUpdate=true;shadowOld=false}renderer.setRenderTarget(quick);renderer.render(scene,cam);n=0;outM.uniforms.a.value=quick.texture;outM.uniforms.k.value=0;outM.uniforms.e.value=expo;pass(outM,null)};
 const e1=new T.Vector3(),e2=new T.Vector3(),dir=new T.Vector3();e1.crossVectors(SUN,new T.Vector3(0,1,0)).normalize();e2.crossVectors(SUN,e1);
 const drawSample=()=>{const i=n+1;cam.setViewOffset(W(),H(),halton(i,2)-.5,halton(i,3)-.5,W(),H());
   const r=Math.sqrt(halton(i,5))*.009,a=halton(i,7)*6.283;dir.copy(SUN).addScaledVector(e1,Math.cos(a)*r).addScaledVector(e2,Math.sin(a)*r);aim(sun,dir);sun.intensity=SUNI;
-  const y=halton(i,2)*.97+.03,p=i*2.39996323,s=Math.sqrt(1-y*y);dir.set(Math.cos(p)*s,y,Math.sin(p)*s);aim(sky,dir);sky.visible=true;const near=Math.max(0,dir.dot(SUN));sky.color.copy(SKY).lerp(new T.Color(1,.96,.9),.25+.5*near**3+.2*(1-y));sky.intensity=SKYI*(1+1.6*near**4)*(1.15-.3*y)*2;
-  {const i=inside();amb.value=i?.03:.26;room.intensity=i?.85:0}renderer.shadowMap.needsUpdate=true;shadowOld=true;renderer.setRenderTarget(shot);renderer.render(scene,cam);
+  if(!inside()){const y=halton(i,2)*.97+.03,p=i*2.39996323,s=Math.sqrt(1-y*y);dir.set(Math.cos(p)*s,y,Math.sin(p)*s);aim(sky,dir);sky.visible=true;const near=Math.max(0,dir.dot(SUN));sky.color.copy(SKY).lerp(new T.Color(1,.96,.9),.25+.5*near**3+.2*(1-y));sky.intensity=SKYI*(1+1.6*near**4)*(1.15-.3*y)*2}else sky.visible=false;
+  amb.value=inside()?.8:.26;renderer.shadowMap.needsUpdate=true;shadowOld=true;renderer.setRenderTarget(shot);renderer.render(scene,cam);
   mixM.uniforms.a.value=acc[0].texture;mixM.uniforms.b.value=shot.texture;mixM.uniforms.k.value=1/i;pass(mixM,acc[1]);acc.reverse();n++;
-  outM.uniforms.a.value=quick.texture;outM.uniforms.b.value=acc[0].texture;const f=Math.min(1,Math.max(0,(n-6)/14));outM.uniforms.k.value=f*f*(3-2*f);outM.uniforms.e.value=expo;pass(outM,null)};
+  outM.uniforms.a.value=quick.texture;outM.uniforms.b.value=acc[0].texture;const f=Math.min(1,Math.max(0,inside()?n/6:(n-6)/14));outM.uniforms.k.value=f*f*(3-2*f);outM.uniforms.e.value=expo;pass(outM,null)};
 
 // ---------- dimensions, labels, highlight
 const dg=new T.Group(),dims=[],tags=$('tags'),dimMat=new T.LineBasicMaterial({color:0xffffff,fog:false});scene.add(dg);
@@ -83,7 +94,7 @@ const fit=(b,hgt,pad)=>{const d=new T.Vector3(Math.sin(goal.ph)*Math.sin(goal.th
   goal.x=(X(b[0])+X(b[2]))/2;goal.z=(Z(b[1])+Z(b[3]))/2;goal.y=hgt/2;
   for(const x of[X(b[0]),X(b[2])])for(const z of[Z(b[1]),Z(b[3])])for(const y of[0,hgt]){const p=new T.Vector3(x-goal.x,y-goal.y,z-goal.z);r=Math.max(r,Math.abs(p.dot(rt))/th+p.dot(d),Math.abs(p.dot(up))/tv+p.dot(d))}goal.r=r*pad};
 const coarse=matchMedia('(pointer:coarse)').matches,hints={lakad:coarse?'Drag: tingin. Arrows: lakad.':'Drag: tingin. Arrows o WASD: lakad.',x:coarse?'Drag: ikot. Pinch: zoom. Dalawang daliri: lipat.':'Drag: ikot. Scroll: zoom. Right-drag: lipat.'};
-const sync=()=>{house.roof.visible=st.roof;house.furniture.visible=st.furn;house.high.visible=st.cut>=2.2;dg.visible=st.dims&&!st.roof;
+const sync=()=>{house.roof.visible=st.roof;house.furniture.visible=st.furn;house.high.visible=st.cut>=2.2;useBaked(st.roof&&st.cut>=WH);dg.visible=st.dims&&!st.roof;
   for(const k of['roof','furn','tags','dims'])$('t-'+k).setAttribute('aria-pressed',st[k]&&!(st.roof&&(k==='dims'||k==='tags')));
   for(const b of document.querySelectorAll('[data-v]'))b.setAttribute('aria-pressed',b.dataset.v===st.view);
   for(const b of $('rooms').children)b.setAttribute('aria-pressed',+b.dataset.i===st.room);
@@ -135,10 +146,10 @@ const tick=t=>{requestAnimationFrame(tick);if(window.__hold)return;const dt=Math
     if(f||s){const sp=2.2*dt/Math.hypot(f,s),a=Math.sin(walk.yaw),b=Math.cos(walk.yaw),nx=walk.x+(-a*f+b*s)*sp,nz=walk.z+(-b*f-a*s)*sp;if(!hit(nx,walk.z))walk.x=nx;if(!hit(walk.x,nz))walk.z=nz;dirty=true}
     const y=level()+1.55;if(Math.abs(y-walk.y)>.002){walk.y+=(y-walk.y)*Math.min(1,dt*10);dirty=true}cam.position.set(walk.x,walk.y,walk.z);cam.rotation.set(walk.pitch,walk.yaw,0,'YXZ')}
   else{const k=calm?1:1-Math.exp(-dt*9);for(const i in cur){const d=goal[i]-cur[i];if(Math.abs(d)>.0008){cur[i]+=d*k;dirty=true}}const s=Math.sin(cur.ph);cam.position.set(cur.x+cur.r*s*Math.sin(cur.th),Math.max(.25,cur.y+cur.r*Math.cos(cur.ph)),cur.z+cur.r*s*Math.cos(cur.th));cam.up.set(0,1,0);cam.lookAt(cur.x,cur.y,cur.z)}
-  const want=inside()?2.1:1;if(Math.abs(want-expo)>.01){expo+=(want-expo)*(calm?1:Math.min(1,dt*6));if(n)outM.uniforms.e.value=expo}
+  const ins=inside(),want=ins?14:1.35;for(const m of house.mats)if(/glass/i.test(m.name))m.envMapIntensity=ins?.12:m.name==='glass'?2.5:1;outM.uniforms.wb.value.set(...(ins?[.9,1,1.22]:[1,1,1]));if(Math.abs(want-expo)>.01){expo+=(want-expo)*(calm?1:Math.min(1,dt*6));if(n)outM.uniforms.e.value=expo}
   if(dirty){dirty=false;cam.updateMatrixWorld();drawQuick();
     const w=st.view==='lakad';used=[];if(st.room>=0)place(labels[st.room],st.tags&&!st.roof&&!w);labels.forEach((l,i)=>i===st.room||place(l,st.tags&&!st.roof&&!w));dims.forEach(l=>place(l,st.dims&&!st.roof&&!w));cleanAt=t+140}
-  else if(t>cleanAt&&n<MAX)drawSample()};
+  else if(t>cleanAt&&n<(inside()?24:MAX))drawSample()};
 let first=true;const size=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);for(const r of[shot,quick,...acc])r.setSize(W(),H());const o=cam.aspect;cam.aspect=w/h;cam.updateProjectionMatrix();dirty=true;if(first||(o>1.15)!==(cam.aspect>1.15)&&st.view!=='lakad'){go(first?'harap':st.view,true);first=false}});
 size.observe(stage);document.fonts?.ready.then(()=>{for(const l of[...labels,...dims])l.w=undefined;dirty=true});
 $('wait').hidden=true;requestAnimationFrame(tick);
