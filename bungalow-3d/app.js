@@ -2,7 +2,7 @@
 // While the camera moves one cheap frame is drawn. When it stops, many frames with different
 // sun and sky directions are averaged, which gives soft shadows, sky light and clean edges.
 import * as T from 'three';
-import {S,FL,GL,WH,X,Z,rooms,rampY} from './plan.js';
+import {S,FL,GL,WH,X,Z,rooms,rampY,doors} from './plan.js';
 import {build} from './build.js';
 import {loadBaked} from './baked.js';
 const $=i=>document.getElementById(i),stage=$('stage');
@@ -28,10 +28,10 @@ scene.add(dome);scene.fog=new T.Fog(0xa9bccb,60,480);
 // far treeline: photos of the real trees taken once at start, shown on flat cards
 {const ts=new T.Scene();ts.add(new T.HemisphereLight(0xffffff,0x6a7a50,3.2));const k=new T.DirectionalLight(0xfff0d8,2.2);k.position.set(.6,1,.8);ts.add(k);
  let s=5;const R=()=>(s=(s*16807)%2147483647)/2147483647;
- for(const[f,n]of[['oak',0],['ash',1],['bush1',2]]){const o=house.models[f].clone(),b=new T.Box3().setFromObject(o),sz=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3()),w=Math.max(sz.x,sz.z)/2*1.05;ts.add(o);
+ for(const[f,n]of[['oak',0],['ash',1],['oak',2]]){const o=house.models[f].clone(),b=new T.Box3().setFromObject(o),sz=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3()),w=Math.max(sz.x,sz.z)/2*1.05;ts.add(o);
   const oc=new T.OrthographicCamera(c.x-w,c.x+w,b.max.y*1.03,0,.1,50);oc.position.set(0,0,20);const rt=new T.WebGLRenderTarget(256,256,{samples:4,type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
   renderer.setClearColor(0x3c4a22,0);renderer.setRenderTarget(rt);renderer.clear();renderer.render(ts,oc);renderer.setRenderTarget(null);ts.remove(o);
-  const H=[9,10,6][n],count=small?40:75,g=new T.PlaneGeometry(w*2/b.max.y*H,H);g.translate(0,H/2,0);const m=new T.InstancedMesh(g,new T.MeshBasicMaterial({map:rt.texture,alphaTest:.35,side:T.DoubleSide}),count),d=new T.Object3D();
+  const H=[9,10,6][n],count=small?40:75,g=new T.PlaneGeometry(w*2/b.max.y*H,H);g.translate(0,H/2,0);const m=new T.InstancedMesh(g,new T.MeshBasicMaterial({color:0xb4c2a6,map:rt.texture,alphaTest:.35,side:T.DoubleSide}),count),d=new T.Object3D();
   for(let i=0;i<count;i++){const a=(i+R())/count*6.2832,r=n===2?75+R()*12:80+R()*45;d.position.set(Math.cos(a)*r,-.3,Math.sin(a)*r);if(Math.abs(d.position.z-15.6)<5)d.position.z+=11;d.rotation.y=Math.atan2(-d.position.x,-d.position.z)+(R()-.5)*.5;d.scale.set((.8+R()*.6)*(R()<.5?-1:1),.7+R()*.6,1);d.updateMatrix();m.setMatrixAt(i,d.matrix)}
   m.frustumCulled=false;scene.add(m)}}
 const amb={value:1};
@@ -39,7 +39,9 @@ for(const m of new Set(house.mats)){const old=m.onBeforeCompile;m.onBeforeCompil
 const baked=await loadBaked(renderer,house.mats,p=>{$('bar').style.width=75+p*25+'%'});scene.add(baked);
 // parts of the live model that the baked copy replaces
 const live=new Set(['wall','glass','roof','fascia','soffit','lamp','led','led-shade']),keep=m=>live.has(m.material.name)||/glass|^x-/i.test(m.material.name);
-const bakedNames=new Set(baked.children.map(m=>m.material.name));
+const bakedNames=new Set();baked.traverse(m=>m.isMesh&&bakedNames.add(m.material.name));
+// doors: 0 shut, 1 open. They swing open as you walk up to them.
+const pivots=baked.userData.pivots||[],door=pivots.map(()=>1),setDoor=(i,k)=>{door[i]=k;pivots[i].rotation.y=pivots[i].userData.shut*(1-k*k*(3-2*k))};
 const useBaked=on=>{on=on&&baked.children.length>0;baked.visible=on;for(const m of baked.children)m.visible=st.furn||!m.userData.furn;
   for(const g of[house.walls,house.roof,house.kitchen,house.furniture,house.high])g.traverse(m=>{if(m.isMesh)m.visible=!on||keep(m)});
   house.site.traverse(m=>{if(m.isMesh&&!keep(m)&&bakedNames.has(m.material.name))m.visible=!on||(m.material.name==='plinth'&&st.view!=='lakad')})};
@@ -138,7 +140,7 @@ for(const b of $('pad').children){b.onpointerdown=e=>{b.setPointerCapture(e.poin
 
 const extra=[[0,39.8,8.66,40.2],[11.68,36,12.1,44.6],[0,40,8.5,41.3],[0,45.5,8.2,46],[8.5,40.2,8.66,44.4]];
 // big furniture you walk around, not through
-const stuff=[[6.5,31.25,8.45,35.3],[.3,31.7,1.35,34.7],[3.75,32.65,5.05,33.95],[3,27.2,5.9,28.8],[6.3,25.4,11.7,26.7],[10.5,26.6,11.7,30.15],[7.75,9.7,11.7,12.7],[2.8,11.7,7,12.9],[7.85,13.3,11.7,15.7],[2.8,13.1,6,14.3],[7,16.65,9.9,17.7],[7.85,19.9,11.7,22.3],[2.8,21.3,6,22.5],[7,17.9,9.9,18.95],[3,4.3,6.9,5.5],[5.5,6.3,6.8,7.5],[3.9,22.7,6.2,23.6],[7.35,4.3,8.6,5.2],[3.4,37.1,5,38.9]];
+const stuff=[[6.5,31.25,8.45,35.3],[.3,31.7,1.35,34.7],[3.75,32.3,5.05,33.6],[3.7,34.1,5.3,35.7],[3,25.8,5.9,29.3],[6.3,25.4,11.7,26.7],[10.5,26.6,11.7,30.15],[7.75,9.7,11.7,12.7],[2.8,11.7,7,12.9],[7.85,13.3,11.7,15.7],[2.8,13.1,6,14.3],[7,16.65,9.9,17.7],[7.85,19.9,11.7,22.3],[2.8,21.3,6,22.5],[7,17.9,9.9,18.95],[3,4.3,6.9,5.5],[5.5,6.3,6.8,7.5],[3.9,22.7,6.2,23.6],[7.35,4.3,8.6,5.2],[3.4,37.1,5,38.9]];
 const hit=(x,z)=>{const c=x/S+9,r=z/S+23,q=.17/S;return c<-3||c>21||r<.5||r>54||(r<46&&(c<.5||c>17.1))||extra.some(k=>c>k[0]-q&&c<k[2]+q&&r>k[1]-q&&r<k[3]+q)||(st.furn&&stuff.some(k=>c>k[0]-.2&&c<k[2]+.2&&r>k[1]-.2&&r<k[3]+.2))||solids.some(k=>c>k[0]-q&&c<k[2]+q&&r>k[1]-q&&r<k[3]+q)};
 const v=new T.Vector3();let used=[];
 const place=(l,show)=>{if(show){v.copy(l.p).project(cam);show=v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1}
@@ -149,6 +151,8 @@ const tick=t=>{requestAnimationFrame(tick);if(window.__hold)return;const dt=Math
     if(f||s){const sp=2.2*dt/Math.hypot(f,s),a=Math.sin(walk.yaw),b=Math.cos(walk.yaw),nx=walk.x+(-a*f+b*s)*sp,nz=walk.z+(-b*f-a*s)*sp;if(!hit(nx,walk.z))walk.x=nx;if(!hit(walk.x,nz))walk.z=nz;dirty=true}
     const y=level()+1.55;if(Math.abs(y-walk.y)>.002){walk.y+=(y-walk.y)*Math.min(1,dt*10);dirty=true}cam.position.set(walk.x,walk.y,walk.z);cam.rotation.set(walk.pitch,walk.yaw,0,'YXZ')}
   else{const k=calm?1:1-Math.exp(-dt*9);for(const i in cur){const d=goal[i]-cur[i];if(Math.abs(d)>.0008){cur[i]+=d*k;dirty=true}}const s=Math.sin(cur.ph);cam.position.set(cur.x+cur.r*s*Math.sin(cur.th),Math.max(.25,cur.y+cur.r*Math.cos(cur.ph)),cur.z+cur.r*s*Math.cos(cur.th));cam.up.set(0,1,0);cam.lookAt(cur.x,cur.y,cur.z)}
+  const near=st.view==='lakad';pivots.forEach((g,i)=>{const[a,b,,,,x,z]=doors[i],w=i===7?1.08:i===1?.75:.72,d=Math.hypot(walk.x-X(a)-x*w/2,walk.z-Z(b)-z*w/2),k=!near||d<(i===7?2.3:1.35)?1:0;if(door[i]!==k){setDoor(i,Math.max(0,Math.min(1,door[i]+Math.sign(k-door[i])*dt*1.5)));if(calm)setDoor(i,k);dirty=true}});
+  if(baked.userData.doorK)baked.userData.doorK.value=Math.max(1,14/Math.max(expo,1));
   const ins=inside(),want=ins?14:1.35;for(const m of house.mats)if(/glass/i.test(m.name))m.envMapIntensity=ins?.12:m.name==='glass'?2.5:1;outM.uniforms.wb.value.set(...(ins?[.9,1,1.22]:[1,1,1]));if(Math.abs(want-expo)>.01){expo+=(want-expo)*(calm?1:Math.min(1,dt*6));if(n)outM.uniforms.e.value=expo}
   if(dirty){dirty=false;cam.updateMatrixWorld();drawQuick();
     const w=st.view==='lakad';used=[];if(st.room>=0)place(labels[st.room],st.tags&&!st.roof&&!w);labels.forEach((l,i)=>i===st.room||place(l,st.tags&&!st.roof&&!w));dims.forEach(l=>place(l,st.dims&&!st.roof&&!w));cleanAt=t+140}

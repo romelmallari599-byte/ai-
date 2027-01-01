@@ -50,7 +50,11 @@ export const walls=[ // centre lines. The left wall is the firewall: it sits on 
  ['h',25.3,2.6,11.85,int,[]],
 ];
 // door leaves standing open: [hinge col,row, end col,row, material]
-export const doors=[[.68,7.4,.68,5.9,'veneer'],[1.08,4.4,1.08,5.85,'trim'],[7.58,7.4,7.58,6,'veneer'],[2.74,8.08,4.25,8.08,'veneer'],[2.74,17.42,4.25,17.42,'veneer'],[2.74,18.18,4.25,18.18,'veneer'],[2.74,24.92,4.15,24.92,'veneer'],[10.9,35.6,10.9,33.45,'walnut']];
-// plants: [col,row,radius,star?,level]
-export const plants=[[2.2,43.2,1,1],[4.5,44.3,.7],[6,43,.85,1],[7.6,44.9,.55],[1,45,.6],[1.6,40.6,.55,0,.85],[3.4,40.6,.6,0,.85],[5.2,40.6,.55,0,.85],[7,40.6,.6,0,.85],
- [1.45,1.4,.58,1,GL],[3.2,1.1,.6,0,GL],[5.5,1.4,.56,1,GL],[7.8,1.1,.6,0,GL],[10.2,1.4,.58,1,GL]];
+// doors, drawn open: [hinge col,row, end col,row, finish, direction when closed]
+export const doors=[[.68,7.4,.68,5.9,'veneer',1,0],[1.08,4.4,1.08,5.85,'trim',1,0],[7.58,7.4,7.58,6,'veneer',1,0],[2.74,8.08,4.25,8.08,'veneer',0,1],[2.74,17.42,4.25,17.42,'veneer',0,-1],[2.74,18.18,4.25,18.18,'veneer',0,1],[2.74,24.92,4.15,24.92,'veneer',0,-1],[10.9,35.6,10.9,33.45,'walnut',-1,0]];
+// plants: [col,row,kind,scale,level]
+const line=(a,b,d,f)=>Array.from({length:Math.floor((b-a)/d)+1},(_,i)=>f(a+i*d,i));
+export const plants=[[1.7,43.5,'fig',1.9,0],[3.6,42.7,'phil',1.75,0],[1.15,42.1,'phil',1.15,0],[5.1,43.7,'phil',1.45,0],[6.7,42.5,'phil',1.6,0],[7.6,44.2,'phil',1.1,0],[2.9,44.6,'phil',1.1,0],[.95,44.7,'phil',.95,0],
+ ...line(3.7,8,.55,c=>[c,45.15,'grass',1,0]),...line(1,8,.62,(c,i)=>[c,40.62,i%3===1?'phil':'grass',i%3===1?.85:.9,.9]),
+ ...line(1.5,45.2,.72,(r,i)=>[17.48,r,i%3?'grass':'phil',i%3?.8:.56,-1]),
+ [1.5,1.4,'fig',1.5,GL],[3.1,1.3,'phil',1.25,GL],[5.4,1.3,'phil',1.4,GL],[7.9,1.3,'phil',1.2,GL],[10.1,1.4,'fig',1.35,GL],...line(1,11.4,.8,c=>[c,.75,'grass',.9,GL])];
