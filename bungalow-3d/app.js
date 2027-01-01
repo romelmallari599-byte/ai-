@@ -74,7 +74,7 @@ void main(){vec3 c=mix(texture2D(a,u).rgb,texture2D(b,u).rgb,k)*e*wb;vec2 q=u-.5
 }`,depthTest:false,depthWrite:false});
 const pass=(m,t)=>{quad.material=m;renderer.setRenderTarget(t);renderer.render(qs,qc)};
 const halton=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r};
-let MAX=128,n=0,cleanAt=0,expo=1,shadowOld=true;
+let edges=null,MAX=128,n=0,cleanAt=0,expo=1,shadowOld=true;
 const W=()=>renderer.domElement.width,H=()=>renderer.domElement.height;
 const drawQuick=()=>{cam.clearViewOffset();aim(sun,SUN);sun.intensity=SUNI;sky.visible=false;amb.value=.8;
   if(shadowOld){renderer.shadowMap.needsUpdate=true;shadowOld=false}renderer.setRenderTarget(quick);renderer.render(scene,cam);n=0;outM.uniforms.a.value=quick.texture;outM.uniforms.k.value=0;outM.uniforms.e.value=expo;pass(outM,null)};
@@ -159,8 +159,8 @@ const tick=t=>{requestAnimationFrame(tick);if(!window.__hold)frame(t)},frame=t=>
     const y=level()+1.55;if(Math.abs(y-walk.y)>.002){walk.y+=(y-walk.y)*Math.min(1,dt*10);dirty=true}cam.position.set(walk.x,walk.y,walk.z);cam.rotation.set(walk.pitch,walk.yaw,0,'YXZ')}
   else{const k=calm?1:1-Math.exp(-dt*9);for(const i in cur){const d=goal[i]-cur[i];if(Math.abs(d)>.0008){cur[i]+=d*k;dirty=true}}const s=Math.sin(cur.ph);cam.position.set(cur.x+cur.r*s*Math.sin(cur.th),Math.max(.25,cur.y+cur.r*Math.cos(cur.ph)),cur.z+cur.r*s*Math.cos(cur.th));cam.up.set(0,1,0);cam.lookAt(cur.x,cur.y,cur.z)}
   const near=st.view==='lakad';pivots.forEach((g,i)=>{const[a,b,,,,x,z]=doors[i],w=i===7?1.08:i===1?.75:.72,d=Math.hypot(walk.x-X(a)-x*w/2,walk.z-Z(b)-z*w/2),k=!near||d<(i===7?2.3:1.35)?1:0;if(door[i]!==k){setDoor(i,Math.max(0,Math.min(1,door[i]+Math.sign(k-door[i])*dt*1.5)));if(calm)setDoor(i,k);dirty=true}});
-  if(baked.userData.doorK)baked.userData.doorK.value=Math.max(1,14/Math.max(expo,1));
-  const ins=inside(),want=ins?14:1.95;outM.uniforms.ct.value=ins?1.22:1.42;for(const m of house.mats)if(/glass/i.test(m.name))m.envMapIntensity=ins?.12:m.name==='glass'?2.5:1;for(const m of xMats)m.envMapIntensity=ins?.1:1;outM.uniforms.wb.value.set(...(ins?[.875,1,1.27]:[1,1,1]));if(Math.abs(want-expo)>.01){expo+=(want-expo)*(calm?1:Math.min(1,dt*6));if(n)outM.uniforms.e.value=expo}
+  if(baked.userData.doorK)baked.userData.doorK.value=Math.max(1,6/Math.max(expo,1));
+  const ins=inside(),want=ins?14:2.3;if(ins!==edges){edges=ins;extLight.userData.slivers?.(!ins);baked.userData.slivers?.(ins)}outM.uniforms.ct.value=ins?1.22:1.42;for(const m of house.mats)if(/glass/i.test(m.name))m.envMapIntensity=ins?.12:m.name==='glass'?2.5:1;for(const m of xMats)m.envMapIntensity=ins?.1:1;outM.uniforms.wb.value.set(...(ins?[.875,1,1.27]:[1,1,1]));if(Math.abs(want-expo)>.01){expo+=(want-expo)*(calm?1:Math.min(1,dt*6));if(n)outM.uniforms.e.value=expo}
   if(dirty){dirty=false;cam.updateMatrixWorld();drawQuick();
     const w=st.view==='lakad';used=[];if(st.room>=0)place(labels[st.room],st.tags&&!st.roof&&!w);labels.forEach((l,i)=>i===st.room||place(l,st.tags&&!st.roof&&!w));dims.forEach(l=>place(l,st.dims&&!st.roof&&!w));cleanAt=t+140}
   else if(t>cleanAt&&n<(inside()?24:MAX))drawSample()};
@@ -177,6 +177,6 @@ const shotAt=k=>{const[lens,e,t]=house.angles[k],ins=e[3],hf=18/lens;$('shot').h
   cam.fov=2*Math.atan(Math.min(hf/cam.aspect,ins?.95:9))*180/Math.PI;cam.updateProjectionMatrix();sync();for(const b of document.querySelectorAll('[data-a]'))b.setAttribute('aria-pressed',b.dataset.a===k)};
 for(const b of document.querySelectorAll('[data-a]'))b.onclick=()=>shotAt(b.dataset.a);document.fonts?.ready.then(()=>{for(const l of[...labels,...dims])l.w=undefined;dirty=true});
 $('wait').hidden=true;requestAnimationFrame(tick);
-const settle=k=>{for(let i=0;i<pivots.length;i++)setDoor(i,1);expo=0;const h=window.__hold;window.__hold=false;frame(performance.now());window.__hold=h;expo=inside()?14:1.95;if(baked.userData.doorK)baked.userData.doorK.value=Math.max(1,14/expo);cam.updateMatrixWorld();drawQuick();for(let i=0;i<k;i++)drawSample();outM.uniforms.k.value=1;pass(outM,null)},grab=()=>{pass(outM,null);return renderer.domElement.toDataURL()};
+const settle=k=>{for(let i=0;i<pivots.length;i++)setDoor(i,1);expo=0;const h=window.__hold;window.__hold=false;frame(performance.now());window.__hold=h;expo=inside()?14:2.3;if(baked.userData.doorK)baked.userData.doorK.value=Math.max(1,6/expo);cam.updateMatrixWorld();drawQuick();for(let i=0;i<k;i++)drawSample();outM.uniforms.k.value=1;pass(outM,null)},grab=()=>{pass(outM,null);return renderer.domElement.toDataURL()};
 window.__app={settle,grab,shotAt,setQ,scene,house,go,pick,cam,st,info:renderer.info,get n(){return n}};
 }

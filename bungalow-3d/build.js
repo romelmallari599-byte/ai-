@@ -31,14 +31,14 @@ export async function build({light=false,progress=()=>{}}){
    oak=M('oak-floor',{t:'oak',tile:1.2,n:.6,roughness:.75}),tile=M('tile-floor',{t:'tile',tile:1.9,n:.8,roughness:.8}),
    walnut=M('walnut',{t:'walnut',tile:1.2,n:.6,roughness:.7}),slatM=M('slat',{t:'walnut',tile:1.2,n:.6,roughness:.7}),veneer=M('veneer',{t:'veneer',tile:.8,n:.6,roughness:.75}),
    granite=M('granite',{t:'granite',tile:.9,roughness:.35}),carpet=M('carpet',{t:'carpet',tile:.3,roughness:1}),
-   linen=M('linen',{t:'cloth',tile:1.25,n:1.1,color:0xffffff,roughness:1}),sheet=M('duvet-a',{t:'cloth',tile:1.25,n:1.1,color:0xa9654a,roughness:1,side:T.DoubleSide}),sheetB=M('duvet-b',{t:'cloth',tile:1.25,n:1.1,color:0x46586a,roughness:1,side:T.DoubleSide}),sheetC=M('duvet-c',{t:'cloth',tile:1.25,n:1.1,color:0x77805f,roughness:1,side:T.DoubleSide}),
+   linen=M('linen',{t:'cloth',tile:1.25,n:.7,color:0xffffff,roughness:1}),sheet=M('duvet-a',{t:'cloth',tile:1.25,n:.7,color:0xa9654a,roughness:1,side:T.DoubleSide}),sheetB=M('duvet-b',{t:'cloth',tile:1.25,n:.7,color:0x46586a,roughness:1,side:T.DoubleSide}),sheetC=M('duvet-c',{t:'cloth',tile:1.25,n:.7,color:0x77805f,roughness:1,side:T.DoubleSide}),
    sheer=M('curtain',{t:'linen',tile:.3,color:0xf4efe6,roughness:1,side:T.DoubleSide}),
    bronze=M('bronze',{color:0x2a2522,roughness:.42,metalness:.55}),steel=M('steel',{color:0xc9cccf,roughness:.28,metalness:1}),black=M('black',{color:0x0d0e10,roughness:.25}),iron=M('iron',{color:0x17181a,roughness:.6,metalness:.4}),
    ceramic=M('ceramic',{color:0xf6f6f4,roughness:.08}),enamel=M('enamel',{color:0xeceded,roughness:.25}),mirror=M('mirror',{color:0xe8ecec,roughness:.02,metalness:1}),
    glass=M('glass',{color:0x050808,roughness:.03,metalness:0,transparent:true,opacity:.2,depthWrite:false,envMapIntensity:2.5}),
    trim=M('trim',{color:0xf3f1ec,roughness:.5}),fascia=M('fascia',{color:0x35302d,roughness:.5}),soffit=M('soffit',{color:0xe3dfd7,roughness:.8}),
    roofM=M('roof',{color:0x43474b,roughness:.5,metalness:.25}),
-   greige=M('duvet-d',{t:'cloth',tile:1.25,n:1.1,color:0xd9cfc0,roughness:1,side:T.DoubleSide}),uph=M('fabric',{t:'cloth',tile:.9,n:.8,color:0xa89c8b,roughness:1}),dark=M('fabric-dark',{t:'cloth',tile:.9,n:.8,color:0x4b4f52,roughness:1}),
+   greige=M('duvet-d',{t:'cloth',tile:1.25,n:.7,color:0xd9cfc0,roughness:1,side:T.DoubleSide}),uph=M('fabric',{t:'cloth',tile:.9,n:.38,color:0xa89c8b,roughness:1}),dark=M('fabric-dark',{t:'cloth',tile:.9,n:.38,color:0x4b4f52,roughness:1}),
    matte=M('matte',{color:0x39433f,roughness:.55}),gold=M('brass',{color:0xb08d57,roughness:.3,metalness:1}),
    // outside finishes; names starting with x- always stay live in the viewer
    xbase=M('x-base',{t:'concrete',tile:1.6}),xbrick=M('x-brick',{t:'brick',tile:1.5,roughness:.95}),teak=M('x-teak',{t:'teak',tile:.9,n:.6,roughness:.7}),white=M('x-white',{t:'plaster',tile:1.6,n:.2,color:0xffffff}),char=M('x-char',{color:0x2b2e31,roughness:.55}),xsteel=M('x-steel',{color:0x1d1f21,roughness:.45,metalness:.5}),xled=M('led',{color:0xfff3dc,emissive:0xffdcae,emissiveIntensity:.45}),lampM=M('lamp',{color:0xfff3dc,emissive:0xffe2b0,emissiveIntensity:.6});

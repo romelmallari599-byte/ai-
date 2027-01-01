@@ -18,7 +18,7 @@ export async function loadBaked(renderer,mats,progress=()=>{},ext=false){
   progress(.9);
   const by=new Map();for(const m of mats)by.has(m.name)||by.set(m.name,m);
   const cache=new Map(),group=new T.Group(),pivots=doors.map(([a,b,c,d,,x,z])=>{const g=new T.Group(),t=Math.atan2(-z,x)-Math.atan2(-(d-b),c-a);g.position.set(X(a),0,Z(b));g.userData.shut=Math.atan2(Math.sin(t),Math.cos(t));return g}),size=meta.hi.map((h,i)=>h-meta.lo[i]);group.name='baked';
-  const mat=c=>{const id=c.r+c.m+c.k;if(cache.has(id))return cache.get(id);const b=by.get(c.m);if(!b)console.warn('no material',c.m);const m=(b||new T.MeshStandardMaterial()).clone();m.name=c.m;if(c.m==='plinth'){m.polygonOffset=true;m.polygonOffsetFactor=m.polygonOffsetUnits=2}if(env[c.r]){m.envMap=env[c.r];m.envMapIntensity=1}
+  const mat=c=>{const id=c.r+c.m+c.k;if(cache.has(id))return cache.get(id);const b=by.get(c.m);if(!b)console.warn('no material',c.m);const m=(b||new T.MeshStandardMaterial()).clone();m.name=c.m;if(c.m==='plinth'){m.polygonOffset=true;m.polygonOffsetFactor=m.polygonOffsetUnits=2}const rf=c.m==='oak-floor'&&/^(hall|kusina)$/.test(c.r)?'sala':c.r; /* one floor runs through these rooms, so it needs one reflection */if(env[rf]){m.envMap=env[rf];m.envMapIntensity=1}
     const atlas=c.k==='a',dk=/^doorh?-[17]$/.test(c.m);m.customProgramCacheKey=()=>'baked-'+c.k+dk+ext;
     m.onBeforeCompile=s=>{s.uniforms.lmT={value:map};s.uniforms.doorK=doorK;
       s.vertexShader=(atlas?'attribute vec2 lmuv;centroid varying vec2 vLm;\n':'attribute vec3 lit;centroid varying vec3 vLm;\n')+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLm='+(atlas?'lmuv':'lit')+';');
@@ -31,6 +31,10 @@ export async function loadBaked(renderer,mats,progress=()=>{},ext=false){
     const p=new T.BufferAttribute(q,4,true);g.setAttribute('position',p);g.setAttribute('normal',new T.BufferAttribute(n,4,true));g.setAttribute('uv',new T.BufferAttribute(U,2));
     c.k==='a'?g.setAttribute('lmuv',new T.BufferAttribute(new Uint16Array(bin,c.o[3],c.v*2),2,true)):g.setAttribute('lit',new T.BufferAttribute(new Uint16Array(bin,c.o[3],c.v*4),4,true));
     g.setIndex(new T.BufferAttribute(c.b32?new Uint32Array(bin,c.o[4],c.i):new Uint16Array(bin,c.o[4],c.i),1));g.computeBoundingSphere();
+    // rounded edges make triangles metres long and millimetres wide; graphics chips get their depth wrong and they show through walls.
+    // They go last in the index, so the side of the house the camera is not on can skip them.
+    {const I=g.index.array,A=[],B=[];for(let t=0;t<I.length;t+=3){const a=I[t]*4,b=I[t+1]*4,d=I[t+2]*4,w=(i,j)=>[0,1,2].map(k=>(q[i+k]-q[j+k])/65535*size[k]),e=w(b,a),f=w(d,a),h=w(d,b),l=Math.max(Math.hypot(...e),Math.hypot(...f),Math.hypot(...h)),ar=Math.hypot(e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]);(l>.8&&ar/l<.006?B:A).push(I[t],I[t+1],I[t+2])}I.set(A);I.set(B,A.length);g.userData.solid=A.length}
     const m=new T.Mesh(g,mat(c));m.position.fromArray(meta.lo);m.scale.fromArray(size);m.castShadow=!0;m.receiveShadow=ext;m.userData.furn=!!c.f;m.userData.out=c.r==='out';const dm=c.m.match(/^doorh?-(\d)$/);if(dm){const[a,b]=doors[dm[1]],v=pivots[dm[1]];m.position.x-=X(a);m.position.z-=Z(b);v.add(m)}else group.add(m)}
   for(const v of pivots)group.add(v);Object.assign(group.userData,{pivots,doorK,env});
+  group.userData.slivers=on=>group.traverse(m=>{if(m.isMesh)m.geometry.setDrawRange(0,on?Infinity:m.geometry.userData.solid)});
   return group}
