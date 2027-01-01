@@ -3,6 +3,7 @@ import * as T from 'three';
 
 export async function loadBaked(renderer,mats,progress=()=>{}){
   const{meta,data}=await import('./light/house.js');progress(.5);
+  if(meta.plan!==2)return new T.Group(); // light baked for an older plan: fall back to live light
   const bin=Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer,img=new T.TextureLoader();
   const map=await img.loadAsync('light/map.jpg');map.colorSpace=T.NoColorSpace;map.generateMipmaps=false;map.minFilter=T.LinearFilter; // mipmaps would bleed between faces
   progress(.7);

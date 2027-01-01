@@ -2,7 +2,7 @@
 // While the camera moves one cheap frame is drawn. When it stops, many frames with different
 // sun and sky directions are averaged, which gives soft shadows, sky light and clean edges.
 import * as T from 'three';
-import {S,FL,WH,X,Z,rooms} from './plan.js';
+import {S,FL,GL,WH,X,Z,rooms,rampY} from './plan.js';
 import {build} from './build.js';
 import {loadBaked} from './baked.js';
 const $=i=>document.getElementById(i),stage=$('stage');
@@ -38,9 +38,9 @@ const amb={value:1};
 for(const m of new Set(house.mats)){const old=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{old?.call(m,s,r);s.uniforms.ambK=amb;s.fragmentShader='uniform float ambK;\n'+s.fragmentShader.replace('#include <lights_fragment_maps>',T.ShaderChunk.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );','iblIrradiance += getIBLIrradiance( geometryNormal )*ambK;').replace('radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );','radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness )*mix(ambK,1.,.35);'))};m.customProgramCacheKey=()=>m.name==='lawn'?'lawn':'std'}
 const baked=await loadBaked(renderer,house.mats,p=>{$('bar').style.width=75+p*25+'%'});scene.add(baked);
 // parts of the live model that the baked copy replaces
-const live=new Set(['wall','glass','roof','fascia','soffit','lamp']),keep=m=>live.has(m.material.name)||/glass/i.test(m.material.name);
+const live=new Set(['wall','glass','roof','fascia','soffit','lamp','led','led-shade']),keep=m=>live.has(m.material.name)||/glass|^x-/i.test(m.material.name);
 const bakedNames=new Set(baked.children.map(m=>m.material.name));
-const useBaked=on=>{baked.visible=on;for(const m of baked.children)m.visible=st.furn||!m.userData.furn;
+const useBaked=on=>{on=on&&baked.children.length>0;baked.visible=on;for(const m of baked.children)m.visible=st.furn||!m.userData.furn;
   for(const g of[house.walls,house.roof,house.kitchen,house.furniture,house.high])g.traverse(m=>{if(m.isMesh)m.visible=!on||keep(m)});
   house.site.traverse(m=>{if(m.isMesh&&!keep(m)&&bakedNames.has(m.material.name))m.visible=!on||(m.material.name==='plinth'&&st.view!=='lakad')})};
 const light=(size,k)=>{const l=new T.DirectionalLight(0xffffff,0);l.castShadow=true;l.shadow.mapSize.set(size,size);Object.assign(l.shadow.camera,{left:-14.5,right:14.5,top:14.5,bottom:-14.5,near:1,far:70});l.shadow.bias=-.0003;l.shadow.normalBias=k;scene.add(l);return l};
@@ -82,7 +82,7 @@ const dg=new T.Group(),dims=[],tags=$('tags'),dimMat=new T.LineBasicMaterial({co
 const dimLine=(d,at,stops,mid)=>{const P=[],p=(a,o=0)=>d==='h'?new T.Vector3(X(a),.12,Z(at)+o):new T.Vector3(X(at)+o,.12,Z(a));
   P.push(p(stops[0]),p(stops[stops.length-1]));for(const s of stops)P.push(p(s,-.18),p(s,.18));dg.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(P),dimMat));
   for(let i=1;i<stops.length;i++){const e=document.createElement('div');e.className='dim';e.textContent=((stops[i]-stops[i-1])*S).toFixed(2).replace(/0$/,'')+' m';tags.append(e);dims.push({e,p:p(mid??(stops[i]+stops[i-1])/2)})}};
-dimLine('h',47.4,[0,4,14,18]);dimLine('h',49.2,[0,18],4.5);dimLine('v',-1.6,[0,4,37,46]);dimLine('v',-4.2,[0,46],32);
+dimLine('h',47.4,[0,12,18]);dimLine('h',49.2,[0,18],4.5);dimLine('v',-1.6,[0,4,40,46]);dimLine('v',-4.2,[0,46],32);
 const labels=rooms.map(o=>{const e=document.createElement('div');e.className='tag';e.textContent=o.n;tags.append(e);return{e,p:new T.Vector3(X(o.l[0]),FL+.5,Z(o.l[1]))}});
 const hi=new T.Group(),hiM=new T.MeshBasicMaterial({color:0xd01f38,transparent:true,opacity:.3,depthWrite:false});scene.add(hi);
 
@@ -94,23 +94,23 @@ const fit=(b,hgt,pad)=>{const d=new T.Vector3(Math.sin(goal.ph)*Math.sin(goal.th
   goal.x=(X(b[0])+X(b[2]))/2;goal.z=(Z(b[1])+Z(b[3]))/2;goal.y=hgt/2;
   for(const x of[X(b[0]),X(b[2])])for(const z of[Z(b[1]),Z(b[3])])for(const y of[0,hgt]){const p=new T.Vector3(x-goal.x,y-goal.y,z-goal.z);r=Math.max(r,Math.abs(p.dot(rt))/th+p.dot(d),Math.abs(p.dot(up))/tv+p.dot(d))}goal.r=r*pad};
 const coarse=matchMedia('(pointer:coarse)').matches,hints={lakad:coarse?'Drag: tingin. Arrows: lakad.':'Drag: tingin. Arrows o WASD: lakad.',x:coarse?'Drag: ikot. Pinch: zoom. Dalawang daliri: lipat.':'Drag: ikot. Scroll: zoom. Right-drag: lipat.'};
-const sync=()=>{house.roof.visible=st.roof;house.furniture.visible=st.furn;house.high.visible=st.cut>=2.2;useBaked(st.roof&&st.cut>=WH);dg.visible=st.dims&&!st.roof;
+const sync=()=>{house.roof.visible=st.roof;house.furniture.visible=st.furn;house.high.visible=st.cut>=2.2;house.stub.visible=st.furn&&st.cut<2.2;useBaked(st.roof&&st.cut>=WH);dg.visible=st.dims&&!st.roof;
   for(const k of['roof','furn','tags','dims'])$('t-'+k).setAttribute('aria-pressed',st[k]&&!(st.roof&&(k==='dims'||k==='tags')));
   for(const b of document.querySelectorAll('[data-v]'))b.setAttribute('aria-pressed',b.dataset.v===st.view);
   for(const b of $('rooms').children)b.setAttribute('aria-pressed',+b.dataset.i===st.room);
   labels.forEach((l,i)=>l.e.classList.toggle('on',i===st.room));
   for(const c of[...hi.children]){c.geometry.dispose();hi.remove(c)}
-  if(st.room>=0&&st.view!=='lakad')for(const q of rooms[st.room].r){const g=new T.PlaneGeometry((q[2]-q[0])*S,(q[3]-q[1])*S);g.rotateX(-Math.PI/2);const m=new T.Mesh(g,hiM);m.position.set((X(q[0])+X(q[2]))/2,(rooms[st.room].n==='Parking'?.06:FL)+.03,(Z(q[1])+Z(q[3]))/2);hi.add(m)}
+  if(st.room>=0&&st.view!=='lakad')for(const q of rooms[st.room].r){const g=new T.PlaneGeometry((q[2]-q[0])*S,(q[3]-q[1])*S);g.rotateX(-Math.PI/2);const m=new T.Mesh(g,hiM);m.position.set((X(q[0])+X(q[2]))/2,(rooms[st.room].g?GL+.02:FL)+.03,(Z(q[1])+Z(q[3]))/2);hi.add(m)}
   $('cut').value=st.cut;$('cutv').textContent=st.cut.toFixed(1)+' m';$('pad').hidden=st.view!=='lakad';$('hint').textContent=hints[st.view]||hints.x;$('hint').className=st.view==='lakad'?'':'o';touch()};
 const setCut=c=>{if(c!==st.cut)solids=house.setCut(c);st.cut=c};
-const level=()=>{const c=walk.x/S+9,r=walk.z/S+23,i=(a,b,d,e)=>c>a&&c<d&&r>b&&r<e;return i(4,4,14,34.5)||i(4,34.5,10.15,37)||i(10,34.5,13,37)||i(14,29,18,36)?FL:i(10.15,37,13,37.6)||i(14,28.4,18,29)?.15:.03};
-const inside=()=>{if(st.view!=='lakad')return false;const c=walk.x/S+9,r=walk.z/S+23;return c>4&&c<14&&r>4&&(r<34.35||r<37&&c<10)};
+const level=()=>{const c=walk.x/S+9,r=walk.z/S+23,i=(a,b,d,e)=>c>a&&c<d&&r>b&&r<e;if(i(0,4,12,40.1))return FL;if(i(8.4,40,12,44.7))return Math.min(FL,Math.ceil((44.55-r)/.56)*FL/9);if(r<4&&r>0&&c>0&&c<18)return GL;return c>=12&&c<17.8&&r<46?rampY(r):.03};
+const inside=()=>{if(st.view!=='lakad')return false;const c=walk.x/S+9,r=walk.z/S+23;return c>.1&&c<12&&r>4&&r<35.9};
 const stand=(c,r,tc,tr)=>{walk.x=X(c);walk.z=Z(r);walk.yaw=Math.atan2(-(tc-c),-(tr-r));walk.pitch=-.08;walk.y=level()+1.55};
 const go=(v,snap)=>{$('shot').hidden=true;st.view=v;st.room=-1;const wide=cam.aspect>1.15;
-  if(v==='lakad'){st.roof=true;setCut(WH);cam.fov=66;stand(11.5,45.3,11,37)}
+  if(v==='lakad'){st.roof=true;setCut(WH);cam.fov=66;stand(9.6,47.6,7.6,38)}
   else{cam.fov=32;const open=v==='loob'||v==='plan';st.roof=!open;setCut(open?(v==='plan'?1.2:1.5):WH);
-    if(v==='plan'){goal.th=wide?Math.PI/2:0;goal.ph=.001}if(v==='loob'){goal.th=wide?1.12:.42;goal.ph=wide?.82:.68}if(v==='harap'){goal.th=wide?.62:.5;goal.ph=1.41}if(v==='likod'){goal.th=Math.PI+.75;goal.ph=1.2}
-    cam.updateProjectionMatrix();fit(open&&st.dims?[-4.6,0,18,49.6]:v==='harap'?[3,20,17.5,44]:v==='likod'?[1,1,17,32]:[0,0,18,46],open?1:3.9,open?1.04:1.02);if(snap||calm)Object.assign(cur,goal)}
+    if(v==='plan'){goal.th=wide?Math.PI/2:0;goal.ph=.001}if(v==='loob'){goal.th=wide?1.12:.42;goal.ph=wide?.82:.68}if(v==='harap'){goal.th=wide?.5:.42;goal.ph=1.4}if(v==='likod'){goal.th=Math.PI-.7;goal.ph=1.12}
+    cam.updateProjectionMatrix();fit(open&&st.dims?[-4.6,0,18,49.6]:v==='harap'?[0,22,18,46]:v==='likod'?[0,0,18,30]:[0,0,18,46],open?FL+1:6,open?1.04:1.02);if(snap||calm)Object.assign(cur,goal)}
   cam.updateProjectionMatrix();sync()};
 const pick=i=>{$('shot').hidden=true;const o=rooms[i];if(st.view==='lakad'){st.room=i;stand(...o.at);sync();return}if(st.room===i){go('loob');return}
   st.view='loob';st.room=i;st.roof=false;if(st.cut>1.5)setCut(1.5);goal.th=.35;goal.ph=.6;cam.fov=32;cam.updateProjectionMatrix();const b=o.b;fit([b[0]-1,b[1]-1,b[2]+1,b[3]+1],1.5,1.25);if(calm)Object.assign(cur,goal);sync()};
@@ -136,7 +136,10 @@ addEventListener('keydown',e=>{if(st.view==='lakad'&&km[e.key]&&e.target.type!==
 addEventListener('keyup',e=>{if(km[e.key])keys[km[e.key]]=0});addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 for(const b of $('pad').children){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.k]=1};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys[b.dataset.k]=0;b.oncontextmenu=e=>e.preventDefault()}
 
-const hit=(x,z)=>{const c=x/S+9,r=z/S+23,q=.17/S;return c<.3||c>17.7||r<.3||r>54||solids.some(k=>c>k[0]-q&&c<k[2]+q&&r>k[1]-q&&r<k[3]+q)};
+const extra=[[0,39.8,8.66,40.2],[11.68,36,12.1,44.6],[0,40,8.5,41.3],[0,45.5,8.2,46],[8.5,40.2,8.66,44.4]];
+// big furniture you walk around, not through
+const stuff=[[6.5,31.25,8.45,35.3],[.3,31.7,1.35,34.7],[3.75,32.65,5.05,33.95],[3,27.2,5.9,28.8],[6.3,25.4,11.7,26.7],[10.5,26.6,11.7,30.15],[7.75,9.7,11.7,12.7],[2.8,11.7,7,12.9],[7.85,13.3,11.7,15.7],[2.8,13.1,6,14.3],[7,16.65,9.9,17.7],[7.85,19.9,11.7,22.3],[2.8,21.3,6,22.5],[7,17.9,9.9,18.95],[3,4.3,6.9,5.5],[5.5,6.3,6.8,7.5],[3.9,22.7,6.2,23.6],[7.35,4.3,8.6,5.2],[3.4,37.1,5,38.9]];
+const hit=(x,z)=>{const c=x/S+9,r=z/S+23,q=.17/S;return c<-3||c>21||r<.5||r>54||(r<46&&(c<.5||c>17.1))||extra.some(k=>c>k[0]-q&&c<k[2]+q&&r>k[1]-q&&r<k[3]+q)||(st.furn&&stuff.some(k=>c>k[0]-.2&&c<k[2]+.2&&r>k[1]-.2&&r<k[3]+.2))||solids.some(k=>c>k[0]-q&&c<k[2]+q&&r>k[1]-q&&r<k[3]+q)};
 const v=new T.Vector3();let used=[];
 const place=(l,show)=>{if(show){v.copy(l.p).project(cam);show=v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1}
   if(show){l.w??=(l.e.hidden=false,l.e.offsetWidth);const a=(v.x+1)/2*stage.clientWidth,b=(1-v.y)/2*stage.clientHeight;show=!used.some(u=>Math.abs(u[0]-a)<(u[2]+l.w)/2&&Math.abs(u[1]-b)<20);if(show){used.push([a,b,l.w]);l.e.style.transform=`translate(-50%,-50%) translate(${a.toFixed(1)}px,${b.toFixed(1)}px)`}}l.e.hidden=!show};

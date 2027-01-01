@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bungalow 3D</title>
-<meta name="claude:search" content="Realistic interactive 3D model of a three-bedroom bungalow with a lean-to roof on a 9 by 23 metre lot, adapted from a hand-drawn floor plan to Philippine building code setbacks. Rotate and zoom the house, lift off the roof, cut the walls, see room sizes and a code checklist, walk through it at eye level, or open photo-like renders. Also: floor plan viewer, house walkthrough, dollhouse view, architectural render.">
+<meta name="claude:search" content="Realistic interactive 3D model of a three-bedroom bungalow with a lean-to roof on a 9 by 23 metre lot, raised 1.6 metres against flooding, with a firewall, sloped driveway, garage and front terrace, adapted from a hand-drawn floor plan to Philippine building code setbacks. Rotate and zoom the house, lift off the roof, cut the walls, see room sizes and a code checklist, walk through it at eye level, or open photo-like renders. Also: floor plan viewer, house walkthrough, dollhouse view, architectural render.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Figtree:wght@400;600&display=swap">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <style>
@@ -80,7 +80,7 @@ ul{margin:8px 0 0;padding-left:18px;font-size:15px}li{margin-bottom:6px}
 <aside>
   <div>
     <h1>Bungalow 3D</h1>
-    <p>3 bedrooms, 2 toilet and bath. 80 m² ang bahay sa 9 × 23 m na lote, inayos para sa setbacks ng NBCP. Lean-to ang bubong, 10° ang slope pakanan.</p>
+    <p>Modernong bungalow, 3 bedrooms at 2 toilet and bath, sa 9 × 23 m na lote. Nakaangat ng 1.60 m ang sahig para sa baha. Lean-to ang bubong, 6° ang slope mula harap papuntang likod.</p>
   </div>
   <section>
     <h2>Mga litrato</h2>
@@ -100,21 +100,22 @@ ul{margin:8px 0 0;padding-left:18px;font-size:15px}li{margin-bottom:6px}
   </section>
   <section>
     <h2>Check sa NBCP</h2>
-    <p class="note">Ginamit ang R-1 (single-detached), ang pinakamahigpit na residential.</p>
+    <p class="note">Ginamit ang <b>R-2</b>. Bawal ang firewall sa R-1, kaya itanong muna sa munisipyo kung anong zone ang lote.</p>
     <table><thead><tr><th>Item<th>Kailangan<th>Nasa plan</thead><tbody id="code"></tbody></table>
     <p class="note">* Galing sa alam kong code, hindi ko pa na-check sa kopya ng IRR. Ipa-confirm sa Office of the Building Official.</p>
   </section>
   <section>
-    <h2>Binago sa drawing</h2>
+    <h2>Mga binago</h2>
     <ul>
-      <li>Umurong ang harap mula 3.0 m papuntang 4.5 m. Lumiit ang living, kitchen at breakfast counter (0.45 m na lang), para may 0.9 m na pasukan sa kitchen.</li>
-      <li>Nasa loob na ng bahay ang porch, kaya nasa gilid na ang main door.</li>
-      <li>Lean-to ang bubong: mataas sa kaliwa, mababa sa kanan, may gutter at downspout. 2.7 m pa rin ang kisame.</li>
-      <li>Walang bubong ang parking at laundry yard dahil nasa setback sila. Nasa dirty kitchen ang washing machine.</li>
-      <li>2.7 m na ang lapad ng Bedroom 02 at 03 para umabot sa 1.10 m ang daanan papuntang Toilet 02.</li>
+      <li>Firewall sa kaliwa, kung saan malakas ang araw. Walang bintana roon. 18 m ang haba at 0.45 m ang taas sa ibabaw ng bubong.</li>
+      <li>Sa kanan, paakyat ang driveway mula kalsada hanggang gitna ng lote, tapos pantay na ang garahe hanggang dulo, 1.50 m ang taas sa kalsada.</li>
+      <li>1.60 m ang taas ng sahig ng bahay, 10 cm ang angat sa garahe. Kung umaabot talaga sa 1.50 m ang baha, mas ligtas kung itataas pa sa 1.80 m o higit.</li>
+      <li>May terrace sa harap. Nasa likod na ang dirty kitchen, at may pinto palabas sa likod.</li>
+      <li>4.10 m ang kisame ng sala, may mahabang bintana sa taas. 2.70 m sa ibang kwarto.</li>
+      <li>May sariling toilet na ang Bedroom 01.</li>
     </ul>
   </section>
-  <p class="note">Sukat sa loob ng pader ang nakalista sa mga kwarto. Dinagdag ko lang ang mga bintana (casement o jalousie, bukas nang buo), bubong at mga gamit. Render ng mismong 3D model ang mga litrato. CC0 ang mga materyales at muwebles (Poly Haven, ambientCG); ang mga puno ay gawa sa EZ-Tree (MIT).</p>
+  <p class="note">Sukat sa loob ng pader ang nakalista sa mga kwarto. Disenyo pa lang ito: kailangan ng structural engineer para sa tambak, retaining wall at firewall. Render ng mismong 3D model ang mga litrato. CC0 ang mga materyales at muwebles (Poly Haven, ambientCG); ang mga puno ay gawa sa EZ-Tree (MIT).</p>
 </aside>
 
 <script type="module">
@@ -123,11 +124,9 @@ const $=i=>document.getElementById(i);
 $('rooms').innerHTML=rooms.map((o,i)=>`<button id="room-${i}" data-i="${i}" aria-pressed="false"><span>${o.n}</span><small>${fm(o.w)} × ${fm(o.h)} m${o.r.length>1?' pinakamahaba':''}</small><b>${fm(o.a)} m²</b></button>`).join('');
 
 // [item, required, in the plan]
-$('code').innerHTML=[['Setback sa harap','4.50 m','4.50 m'],['Setback sa gilid','2.00 m','2.00 m'],['Setback sa likod','2.00 m','2.00 m'],['Firewall o dikit','Bawal','Wala'],['Sakop ng bahay*','max 50%','40%'],['Taas ng kisame','2.70 m','2.70 m'],
- ['Bedroom','6.00 m², 2.00 m','9.45 m², 2.70 m'],['Kitchen','3.00 m², 1.50 m','3.61 m², 1.85 m'],['Dirty kitchen','3.00 m², 1.50 m','3.06 m², 1.70 m'],['Toilet and bath','1.20 m², 0.90 m*','2.52 m², 1.40 m'],['Bintana ng kwarto','10% ng sahig, min 1.00 m²','min 1.26 m²'],['Bintana ng T&amp;B','5% ng sahig','0.30 m²'],
- ['Hallway*','1.10 m','1.10 m'],['Main door*','0.90 × 2.00 m','0.94 × 2.06 m'],['Baitang*','taas max 0.20 m','0.15 m'],['Parking','2.50 × 5.00 m','2.50 × 5.00 m']].map(r=>`<tr>${r.map(c=>`<td>${c}`).join('')}`).join('');
+$('code').innerHTML=[['Firewall','isang gilid, max 80%','kaliwa lang, 78%'],['Taas ng firewall','0.40 m sa ibabaw ng bubong','0.45 m'],['Setback sa harap*','3.00 m','3.00 m'],['Setback sa kanan*','2.00 m','3.00 m'],['Setback sa likod*','2.00 m','2.00 m'],['Sakop ng bahay','max 60%','52%, 60% kasama ang canopy'],['Taas ng kisame','2.70 m','2.70 m'],['Bedroom','6.00 m², 2.00 m','10.35 m², 2.30 m'],['Kitchen','3.00 m², 1.50 m','7.15 m², 2.60 m'],['Dirty kitchen','3.00 m², 1.50 m','5.28 m², 1.60 m'],['Toilet and bath','1.20 m², 0.90 m*','3.68 m², 1.25 m'],['Bintana ng kwarto','10% ng sahig, min 1.00 m²','min 1.80 m²'],['Bintana ng T&amp;B','5% ng sahig','min 0.36 m²'],['Hallway*','1.10 m','1.10 m'],['Main door*','0.90 × 2.00 m','1.15 × 2.50 m'],['Baitang*','taas max 0.20 m','0.18 m'],['Parking','2.50 × 5.00 m','2.60 × 9.00 m']].map(r=>`<tr>${r.map(c=>`<td>${c}`).join('')}`).join('');
 
-const shots=[['harap','Harap'],['sala','Sala at dining'],['kusina','Kitchen'],['kwarto','Bedroom 01'],['dollhouse','Kita ang loob'],['taas','Lean-to na bubong'],['likod','Likod']];
+const shots=[['harap','Harap'],['terrace','Terrace'],['sala','Sala at TV wall'],['sala2','Sala, paharap'],['kusina','Kitchen'],['kwarto','Bedroom 01'],['kwarto2','Bedroom 02'],['banyo','Toilet 01'],['garahe','Garahe'],['taas','Bubong, harap papuntang likod'],['dollhouse','Kita ang loob'],['likod','Likod']];
 $('shots').innerHTML=shots.map(([f,t],i)=>`<button id="shot-${i}" data-i="${i}"><img src="renders/${f}.jpg" alt="${t}" loading="lazy"><span>${t}</span></button>`).join('');
 $('shots').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[f,t]=shots[b.dataset.i];$('shot').querySelector('img').src=`renders/${f}.jpg`;$('shot').querySelector('img').alt=t;$('shot').hidden=false;$('shot-close').focus()};
 $('shot-close').onclick=()=>{$('shot').hidden=true};addEventListener('keydown',e=>{if(e.key==='Escape')$('shot').hidden=true});
