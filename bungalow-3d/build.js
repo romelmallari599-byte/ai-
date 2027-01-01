@@ -13,7 +13,7 @@ const DG=Math.PI/180;
 export async function build({light=false,progress=()=>{}}){
   // ---------- loading (images only, so nothing needs fetch of blob urls)
   const files=['plaster_c','plaster_n','plaster_r','concrete_c','concrete_n','concrete_r','oak_c','oak_n','oak_r','tile_c','tile_n','tile_r','walnut_c','walnut_n','walnut_r','veneer_c','veneer_n','veneer_r','granite_c','granite_r','brick_c','brick_n','brick_r','teak_c','teak_n','teak_r','carpet_c','carpet_n','linen_c','linen_n','cloth_c','cloth_n','grass_c','dirt_c','dirt_n','sky'];
-  const glbs=['chair-arm-modern','table-coffee-round','cabinet-wood-modern','outdoor-table-set','decor-vase-tall','chair-dining','light-pendant-modern','plant-floor-tall','plant-floor-02','plant-table','art-frame-landscape','art-frame-portrait','decor-vase-ceramic','table-side-low','chair-shell-stacking','oak','ash','tree3'];
+  const glbs=['chair-arm-modern','table-coffee-round','cabinet-wood-modern','outdoor-table-set','decor-vase-tall','chair-dining','light-pendant-modern','plant-floor-tall','plant-floor-02','plant-table','decor-vase-ceramic','table-side-low','chair-shell-stacking','oak','ash','tree3'];
   let done=0;const step=()=>progress(++done/(files.length+glbs.length));
   const tl=new T.TextureLoader(),tex={},gl={};
   const loader=new GLTFLoader();loader.register(p=>{p.textureLoader=new T.TextureLoader(p.options.manager);return{name:'img-textures'}});
@@ -311,7 +311,16 @@ float fb(vec2 p){return vn(p)*.5+vn(p*2.1+7.)*.27+vn(p*4.3+3.)*.15+vn(p*9.1)*.08
   P('table-coffee-round',4.4,32.95,0,0,.72);P('plant-table',4.5,32.85,40,.353,.7);P('chair-arm-modern',4.5,34.9,0,0,.86);P('plant-floor-tall',1.05,35.0,30,0,.8);
   {const x=X(5),z=Z(33.2),y=FL+2.75;ring(x,y,z,.42);ring(x+.1,y+.28,z+.05,.26);for(const[a,b,r,h]of[[0,0,.42,0],[.1,.05,.26,.28]])for(let k=0;k<3;k++){const t=k*2.094+.4;rod(hi,[x+a+Math.cos(t)*r,y+h,z+b+Math.sin(t)*r],[x+a*.5,FL+LH-.02,z+b*.5],.0025,iron,5)}cyl(hi,x+.03,z+.01,FL+LH-.03,FL+LH,.09,bronze)}
   // hallway: art on the firewall
-  for(const r of[10.8,14.6,20.8])P('art-frame-portrait',.34,r,90,1.05,.9,hi);P('art-frame-landscape',6,7.66,0,1.3,.9,hi);
+  {let q7=5;const rn=()=>(q7=q7*16807%2147483647)/2147483647,art=k=>canvasTex(k===3?744:512,k===3?512:744,(g,w,h)=>{const C=['#b5603c','#6d7355','#33465a','#d9b98c','#2c2a28'],cx=w/2,disc=(x,y,r,c,a=0,b=6.2832)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,a,b);g.fill()},hillY=(y,a,c,p)=>{g.fillStyle=c;g.beginPath();g.moveTo(0,h);for(let x=0;x<=w;x+=8)g.lineTo(x,y+Math.sin(x/w*3.4+p)*a+Math.sin(x/w*7+p*2)*a*.3);g.lineTo(w,h);g.fill()};
+    g.fillStyle='#f3ede2';g.fillRect(0,0,w,h);g.save();g.beginPath();const b=58;g.rect(b,b,w-2*b,h-2*b);g.clip();g.fillStyle=['#ead9bf','#e9e2d2','#e7d3bd','#ead9bf'][k];g.fillRect(0,0,w,h);
+    if(k===0){disc(cx+30,h*.36,92,C[0]);hillY(h*.56,40,C[3],.4);hillY(h*.68,34,C[1],2);hillY(h*.8,26,C[2],3.6)}
+    if(k===1){for(const[r,c]of[[170,C[2]],[128,'#e9e2d2'],[112,C[3]],[72,'#e9e2d2'],[56,C[0]]])disc(cx,h*.62,r,c,Math.PI,0);g.fillStyle=C[2];g.fillRect(b,h*.62,w,10);disc(cx-70,h*.24,34,C[4])}
+    if(k===2){g.strokeStyle=C[1];g.lineWidth=7;g.beginPath();g.moveTo(cx,h-b);g.quadraticCurveTo(cx-26,h*.5,cx+24,h*.17);g.stroke();for(let i=0;i<7;i++){const t=i/7,x=cx-4+t*26*(t>.4?1:-.4),y=h*.8-t*h*.58;for(const d of[-1,1]){g.fillStyle=i%2?C[1]:'#8a8f6c';g.beginPath();g.ellipse(x+d*56*(1-t*.45),y-26,64*(1-t*.45),21,-d*.62,0,6.2832);g.fill()}}}
+    if(k===3){disc(w*.68,h*.38,64,C[0]);hillY(h*.52,38,C[3],1.2);hillY(h*.64,30,C[1],2.8);hillY(h*.78,22,C[2],.2)}
+    g.restore();for(let i=0;i<5200;i++){g.fillStyle=i%2?'rgba(255,255,255,.05)':'rgba(40,30,20,.05)';g.fillRect(rn()*w,rn()*h,2,2)}},true);
+   const hang=(x,z,w,h,side,k)=>{const m=M('art-'+k,{roughness:.75});m.map=art(k);const e=new T.PlaneGeometry(w,h,6,8),y=FL+1.48,f=.018,q=(a0,a1,y0,y1)=>side?mbox(hi,x,x+.026,y0,y1,z+a0,z+a1,iron):mbox(hi,x+a0,x+a1,y0,y1,z,z+.026,iron);if(side)e.rotateY(Math.PI/2);e.translate(x+(side?.014:0),y,z+(side?0:.014));add(hi,e,m,true);
+    q(-w/2-f,-w/2,y-h/2-f,y+h/2+f);q(w/2,w/2+f,y-h/2-f,y+h/2+f);q(-w/2,w/2,y+h/2,y+h/2+f);q(-w/2,w/2,y-h/2-f,y-h/2)};
+   [10.8,14.6,20.8].forEach((r,k)=>hang(X(.305),Z(r),.55,.8,true,k));hang(X(6),Z(7.7),.8,.55,false,3)}
   // terrace: two chairs with a table, plants, glass railing
   P('outdoor-table-set',4.2,38,90,0,1);P('plant-floor-tall',1.1,39.2,10,0,.9);P('plant-floor-02',7.9,36.6,0,0,.7);P('plant-floor-02',1.1,36.7,0,0,.62);
   {const r=39.86;for(let i=0;i<4;i++)F(fg,.56+i*2,r-.012,.56+i*2+1.96,r+.012,.06,1,glass);F(fg,.5,r-.05,8.62,r+.05,0,.07,xsteel);F(fg,.5,r-.045,8.62,r+.045,1,1.035,xsteel)}
