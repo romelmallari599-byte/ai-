@@ -275,6 +275,7 @@ float fb(vec2 p){return vn(p)*.5+vn(p*2.1+7.)*.27+vn(p*4.3+3.)*.15+vn(p*9.1)*.08
   const bed=(c0,r0,c1,r1,m,two)=>{const x0=X(c0),x1=X(c1),z0=Z(r0),z1=Z(r1),W=z1-z0,zc=(z0+z1)/2,hb=x1-.09;
     rbox(x0+.03,hb,FL+.07,FL+.3,z0,z1,uph,.03);for(const x of[x0+.18,hb-.15])for(const z of[z0+.15,z1-.15])mbox(fg,x-.03,x+.03,FL,FL+.08,z-.03,z+.03,iron);
     const n=Math.round((W+.06)/.17);for(let i=0;i<n;i++){const a=z0-.03+(W+.06)*i/n,b=z0-.03+(W+.06)*(i+1)/n;rbox(hb,x1,FL+.07,FL+1.12,a+.001,b-.001,uph,.035)}
+    const gap=Object.assign(M('seam',{color:0x000000,emissive:0xffcfa0,emissiveIntensity:.005,roughness:1}),{envMapIntensity:0});for(let i=1;i<n;i++){const z=z0-.03+(W+.06)*i/n;mbox(hi,hb+.014,x1-.014,FL+.1,FL+1.104,z-.0075,z+.0075,gap)}
     rbox(x0+.06,hb-.005,FL+.3,FL+.52,z0+.02,z1-.02,linen,.055);
     const L=hb-x0,top=FL+.56;cloth(x0+.035,x0+L*.70,zc,W+.03,top,.24,true,greige);cloth(x0+L*.56,x0+L*.715,zc,W+.056,top+.02,.235,false,linen,.5);cloth(x0+.28,x0+.78,zc,W+.06,top+.016,.27,false,m,1);
     const k=two?2:1,pw=two?W/2-.06:W-.3;for(let i=0;i<k;i++){const z=zc+(two?(i?1:-1)*W/4:0);pillow(fg,hb-.14,FL+.74,z,.46,pw,.17,linen,0,1.12);pillow(fg,hb-.33,FL+.66,z,.42,pw-.06,.16,linen,.03*(i?1:-1),.72)}
@@ -284,7 +285,9 @@ float fb(vec2 p){return vn(p)*.5+vn(p*2.1+7.)*.27+vn(p*4.3+3.)*.15+vn(p*9.1)*.08
   // cut along its height so the baked light has points to follow
   const strip=(g,c0,r0,c1,r1,y0,y1,m)=>{const e=new T.BoxGeometry((c1-c0)*S,y1-y0-.03,(r1-r0)*S,1,Math.max(2,Math.round((y1-y0)/.3)),1);e.translate((X(c0)+X(c1))/2,FL+(y0+y1)/2,(Z(r0)+Z(r1))/2);add(g,e,m)};
   const slats=(c0,r0,c1,r1,y0,yt,m,n)=>tall((fg,k)=>{const y1=k(yt),v=r1-r0>c1-c0;v?F(fg,c0,r0,c0+.02,r1,y0,y1,iron):F(fg,c0,r0,c1,r0+.02,y0,y1,iron);for(let i=0;i<n;i++){const w=.62;if(v){const a=r0+(r1-r0)*i/n;strip(fg,c0+.02,a,c1,a+(r1-r0)/n*w,y0,y1,m)}else{const a=c0+(c1-c0)*i/n;strip(fg,a,r0+.02,a+(c1-c0)/n*w,r1,y0,y1,m)}}});
-  const lampT=(c,r,y)=>{const x=X(c),z=Z(r),b=FL+y;cyl(fg,x,z,b,b+.012,.06,bronze);cyl(fg,x,z,b,b+.2,.008,bronze);const e=new T.CylinderGeometry(.075,.1,.15,28,1,true);e.translate(x,b+.25,z);e.index&&0;add(hi,e,M('led-shade',{color:0xfff1da,emissive:0xffdcae,emissiveIntensity:.14,roughness:1,side:T.DoubleSide}))};
+  const lampT=(c,r,y)=>{const x=X(c),z=Z(r),b=FL+y;cyl(fg,x,z,b,b+.012,.06,bronze);cyl(fg,x,z,b,b+.2,.008,bronze);const e=new T.CylinderGeometry(.075,.1,.15,28,1,true);e.translate(x,b+.25,z);e.index&&0;const sh=M('led-shade',{color:0x0d0a07,emissive:0xffc98a,emissiveIntensity:.27,roughness:1,side:T.DoubleSide});
+    // a bulb behind linen: brightest at its height, fading to the rims, with a fine weave
+    sh.emissiveMap??=canvasTex(256,256,(g,w)=>{const d=g.createLinearGradient(0,0,0,w);for(const[a,c]of[[0,'#6b5a42'],[.03,'#a8977c'],[.3,'#dccdb2'],[.62,'#fff'],[.85,'#eadcc2'],[.97,'#b7a68a'],[1,'#6b5a42']])d.addColorStop(a,c);g.fillStyle=d;g.fillRect(0,0,w,w);for(let i=0;i<w;i+=2){g.fillStyle=`rgba(70,50,25,${.02+.07*((i*7919)%13)/13})`;g.fillRect(i,0,1,w);g.fillRect(0,i,w,1)}},true);add(hi,e,sh)};
   const night=(c,r)=>{F(fg,c-.42,r-.4,c+.42,r+.4,.16,.5,veneer,.01);F(fg,c-.43,r-.38,c-.42,r+.38,.325,.335,iron);F(fg,c-.34,r-.3,c+.34,r+.3,0,.16,iron)};
   const desk=(c0,r0,c1,r1)=>{F(fg,c0,r0,c1,r1,.71,.745,veneer,.005);F(fg,c0,r0,c0+.07,r1,0,.71,veneer);F(fg,c1-.9,r0+.04,c1,r1-.04,.32,.71,veneer);F(fg,c1-.07,r0,c1,r1,0,.32,veneer)};
   // bedrooms: headboard to the right wall, clear floor beside the bed
