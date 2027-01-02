@@ -182,6 +182,8 @@ const v=new T.Vector3();let used=[];
 const place=(l,show)=>{if(show){v.copy(l.p).project(cam);show=v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1}
   if(show){l.w??=(l.e.hidden=false,l.e.offsetWidth);const a=(v.x+1)/2*stage.clientWidth,b=(1-v.y)/2*stage.clientHeight;show=!used.some(u=>Math.abs(u[0]-a)<(u[2]+l.w)/2&&Math.abs(u[1]-b)<20);if(show){used.push([a,b,l.w]);l.e.style.transform=`translate(-50%,-50%) translate(${a.toFixed(1)}px,${b.toFixed(1)}px)`}}l.e.hidden=!show};
 let last=0,slow=16,late=0,wasDirty=false;
+// the power lines run between the road and the house: leave them out when looking from across the road
+let wireOff=false;
 const tick=t=>{requestAnimationFrame(tick);if(!window.__hold)frame(t)},frame=t=>{const dt=Math.min(.05,(t-last)/1000||.016);if(autoQ&&wasDirty&&t-last<1000){slow=slow*.9+(t-last)*.1;if(slow>55&&++late>25){late=0;slow=20;const o=Object.keys(QL),i=o.indexOf(qual);if(i>0)setQ(o[i-1])}}wasDirty=dirty;last=t;if(!$('shot').hidden)return;
   if(st.view==='lakad'){const f=(keys.w||0)-(keys.s||0),s=(keys.d||0)-(keys.a||0);
     if(f||s){const sp=2.2*dt/Math.hypot(f,s),a=Math.sin(walk.yaw),b=Math.cos(walk.yaw),nx=walk.x+(-a*f+b*s)*sp,nz=walk.z+(-b*f-a*s)*sp;const ox=walk.x,oz=walk.z;if(!hit(nx,walk.z))walk.x=nx;if(!hit(walk.x,nz))walk.z=nz;const k=walk.z/S+23;walked(Math.hypot(walk.x-ox,walk.z-oz),inside()&&k>7.6&&!(k>22.6&&k<25.3&&walk.x/S+9>2.7));dirty=true}
@@ -190,7 +192,7 @@ const tick=t=>{requestAnimationFrame(tick);if(!window.__hold)frame(t)},frame=t=>
   {const v=st.view==='lakad'?(inside()?.06:.1):Math.max(.06,cur.r*.05);if(Math.abs(cam.near-v)>v*.02){cam.near=v;cam.updateProjectionMatrix()}} // a tight depth range keeps thin layers apart
   const near=st.view==='lakad';pivots.forEach((g,i)=>{const[a,b,,,,x,z]=doors[i],w=i===7?1.08:i===1?.75:.72,d=Math.hypot(walk.x-X(a)-x*w/2,walk.z-Z(b)-z*w/2),k=!near||d<(i===7?2.3:1.35)?1:0;if(door[i]!==k){setDoor(i,Math.max(0,Math.min(1,door[i]+Math.sign(k-door[i])*dt*1.5)));if(calm)setDoor(i,k);dirty=true}});
   if(baked.userData.doorK)baked.userData.doorK.value=Math.max(1,8.5/Math.max(expo,1));
-  const ins=inside(),want=ins?15:2.3;const yard=!ins||door[1]>.02&&cam.position.z/S+23<9;if(ins+2*yard!==edges){edges=ins+2*yard;extLight.userData.slivers?.(yard);baked.userData.slivers?.(ins)}look(ins?1:0);if(Math.abs(want-expo)>.01){expo+=(want-expo)*(calm?1:Math.min(1,dt*6));if(n)outM.uniforms.e.value=expo}
+  const ins=inside(),want=ins?15:2.3;const far=cam.position.z>18.9;if(far!==wireOff){wireOff=far;scene.traverse(m=>{if(m.isMesh&&m.material.name==='wire')m.visible=!far});dirty=true}const yard=!ins||door[1]>.02&&cam.position.z/S+23<9;if(ins+2*yard!==edges){edges=ins+2*yard;extLight.userData.slivers?.(yard);baked.userData.slivers?.(ins)}look(ins?1:0);if(Math.abs(want-expo)>.01){expo+=(want-expo)*(calm?1:Math.min(1,dt*6));if(n)outM.uniforms.e.value=expo}
   if(dirty){dirty=false;cam.updateMatrixWorld();drawQuick();
     const w=st.view==='lakad';used=[];if(st.room>=0)place(labels[st.room],st.tags&&!st.roof&&!w);labels.forEach((l,i)=>i===st.room||place(l,st.tags&&!st.roof&&!w));dims.forEach(l=>place(l,st.dims&&!st.roof&&!w));cleanAt=t+140}
   else if(t>cleanAt&&n<(inside()?24:MAX))drawSample()};
