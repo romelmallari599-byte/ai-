@@ -38,8 +38,9 @@ Kapag gumagalaw ang camera, isang mabilis na frame lang ang ipinapakita. Kapag h
 - `app.js`: camera, controls, kalidad at render.
 - `baked.js`, `light/`: ilaw na kinuwenta sa Blender Cycles (sikat ng araw, langit at talbog ng ilaw). Kapag binago ang pader o muwebles, kailangang i-bake ulit ito.
 - `models/`, `tex/`: mga scanned na muwebles, halaman at materyales.
+- `steps.js`, `sound/`: yapak sa Lakad mode.
 - `vendor/`: Three.js r160 (MIT).
 
 ## Lisensya ng mga asset
 
-Poly Haven at ambientCG: CC0. EZ-Tree at Three.js: MIT.
+Poly Haven at ambientCG: CC0. EZ-Tree at Three.js: MIT. Mga yapak (`sound/`): Kenney, CC0. Mga tunog sa video: Kenney at OpenGameArt (CC0); piano: Salamander Grand Piano V3 ni Alexander Holm, CC BY 3.0.

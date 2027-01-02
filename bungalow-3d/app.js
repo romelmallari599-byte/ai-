@@ -3,6 +3,7 @@
 // sun and sky directions are averaged, which gives soft shadows, sky light and clean edges.
 import * as T from 'three';
 import {S,FL,GL,WH,X,Z,rooms,rampY,doors} from './plan.js';
+import {walked,mute} from './steps.js';
 import {build} from './build.js';
 import {loadBaked} from './baked.js';
 const $=i=>document.getElementById(i),stage=$('stage');
@@ -152,6 +153,7 @@ const end=e=>{if(!pts.delete(e.pointerId))return;gap=0;if(e.type==='pointerup'&&
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{e.preventDefault();if(st.view!=='lakad')zoom(Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.003))},{passive:false});
 const km={ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d',w:'w',a:'a',s:'s',d:'d',W:'w',A:'a',S:'s',D:'d'};
+$('t-sound').onclick=e=>{const b=e.currentTarget,on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);mute(!on)};
 addEventListener('keydown',e=>{if(st.view==='lakad'&&km[e.key]&&e.target.type!=='range'){keys[km[e.key]]=1;e.preventDefault()}});
 addEventListener('keyup',e=>{if(km[e.key])keys[km[e.key]]=0});addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 for(const b of $('pad').children){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.k]=1};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys[b.dataset.k]=0;b.oncontextmenu=e=>e.preventDefault()}
@@ -166,7 +168,7 @@ const place=(l,show)=>{if(show){v.copy(l.p).project(cam);show=v.z<1&&Math.abs(v.
 let last=0,slow=16,late=0,wasDirty=false;
 const tick=t=>{requestAnimationFrame(tick);if(!window.__hold)frame(t)},frame=t=>{const dt=Math.min(.05,(t-last)/1000||.016);if(autoQ&&wasDirty&&t-last<1000){slow=slow*.9+(t-last)*.1;if(slow>55&&++late>25){late=0;slow=20;const o=Object.keys(QL),i=o.indexOf(qual);if(i>0)setQ(o[i-1])}}wasDirty=dirty;last=t;if(!$('shot').hidden)return;
   if(st.view==='lakad'){const f=(keys.w||0)-(keys.s||0),s=(keys.d||0)-(keys.a||0);
-    if(f||s){const sp=2.2*dt/Math.hypot(f,s),a=Math.sin(walk.yaw),b=Math.cos(walk.yaw),nx=walk.x+(-a*f+b*s)*sp,nz=walk.z+(-b*f-a*s)*sp;if(!hit(nx,walk.z))walk.x=nx;if(!hit(walk.x,nz))walk.z=nz;dirty=true}
+    if(f||s){const sp=2.2*dt/Math.hypot(f,s),a=Math.sin(walk.yaw),b=Math.cos(walk.yaw),nx=walk.x+(-a*f+b*s)*sp,nz=walk.z+(-b*f-a*s)*sp;const ox=walk.x,oz=walk.z;if(!hit(nx,walk.z))walk.x=nx;if(!hit(walk.x,nz))walk.z=nz;const k=walk.z/S+23;walked(Math.hypot(walk.x-ox,walk.z-oz),inside()&&k>7.6&&!(k>22.6&&k<25.3&&walk.x/S+9>2.7));dirty=true}
     const y=level()+1.55;if(Math.abs(y-walk.y)>.002){walk.y+=(y-walk.y)*Math.min(1,dt*10);dirty=true}cam.position.set(walk.x,walk.y,walk.z);cam.rotation.set(walk.pitch,walk.yaw,0,'YXZ')}
   else{const k=calm?1:1-Math.exp(-dt*9);for(const i in cur){const d=goal[i]-cur[i];if(Math.abs(d)>.0008){cur[i]+=d*k;dirty=true}}const s=Math.sin(cur.ph);cam.position.set(cur.x+cur.r*s*Math.sin(cur.th),Math.max(.25,cur.y+cur.r*Math.cos(cur.ph)),cur.z+cur.r*s*Math.cos(cur.th));cam.up.set(0,1,0);cam.lookAt(cur.x,cur.y,cur.z)}
   const near=st.view==='lakad';pivots.forEach((g,i)=>{const[a,b,,,,x,z]=doors[i],w=i===7?1.08:i===1?.75:.72,d=Math.hypot(walk.x-X(a)-x*w/2,walk.z-Z(b)-z*w/2),k=!near||d<(i===7?2.3:1.35)?1:0;if(door[i]!==k){setDoor(i,Math.max(0,Math.min(1,door[i]+Math.sign(k-door[i])*dt*1.5)));if(calm)setDoor(i,k);dirty=true}});
