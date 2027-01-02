@@ -1,46 +1,46 @@
 # Bungalow 3D
 
-Interactive na 3D ng bungalow sa 9 × 23 m na lote, gawa sa Three.js. Kasama na sa folder ang lahat ng file, pati ang Three.js, kaya gumagana ito kahit walang internet (system font lang ang lalabas kapag offline).
+An interactive 3D bungalow on a 9 × 23 m lot, made with Three.js. Every file is in this folder, including Three.js, so it also runs without internet (only the web fonts fall back to system fonts).
 
-## Paano buksan
+## How to open it
 
-Hindi puwedeng i-double click ang `index.html`, kasi hinaharang ng browser ang mga module sa `file://`. Patakbuhin ito sa maliit na server:
+Double-clicking `index.html` does not work, because browsers block modules on `file://`. Run it on a small server:
 
 ```bash
 cd bungalow-3d
-npm start            # o: node serve.mjs
+npm start            # or: node serve.mjs
 ```
 
-O kung Python ang mayroon ka:
+Or with Python:
 
 ```bash
 python3 -m http.server 8080
 ```
 
-Tapos buksan ang `http://localhost:8080` sa Chrome, Edge o Firefox. Siguraduhing naka-on ang hardware acceleration ng browser para RX 6600 ang gamitin.
+Then open `http://localhost:8080` in Chrome, Edge or Firefox. Make sure hardware acceleration is on in the browser so that the graphics card is used.
 
-## Mga kontrol
+## Controls
 
-| Saan | Kontrol |
+| View | Control |
 | --- | --- |
-| Labas, Likod, Plan, Loob | Drag: ikot. Scroll o pinch: zoom. Right-drag o dalawang daliri: lipat |
-| Maglakad | Drag: tingin. Arrows o WASD: lakad. Kusang bumubukas ang mga pinto kapag lumapit |
-| Mga anggulo | Nakapirming camera sa labas at loob |
-| Bubong | Tanggalin o ibalik ang bubong. May slider para sa taas ng hiwa ng pader |
-| Kalidad | Mababa (cellphone), Katamtaman, Mataas (RX 6600), Ultra |
+| Front, Back, Plan, Inside | Drag: rotate. Scroll or pinch: zoom. Right-drag or two fingers: move |
+| Walk | Drag: look. Arrows or WASD: walk. Doors open by themselves as you come near |
+| Camera angles | Fixed cameras outside and inside |
+| Roof | Take the roof off or put it back. A slider sets how high the walls are cut |
+| Quality | Low (phones), Medium, High (RX 6600), Ultra |
 
-Kapag gumagalaw ang camera, isang mabilis na frame lang ang ipinapakita. Kapag huminto, pinagsasama ang 32 hanggang 256 na frame para luminis ang mga anino at gilid.
+While the camera moves, one fast frame is drawn. When it stops, 32 to 256 frames are averaged to clean up shadows and edges.
 
-## Mga file
+## Files
 
-- `plan.js`: lahat ng sukat, pader, pinto, bintana at halaman. Dito magsimula kung may babaguhin.
-- `build.js`: gumagawa ng 3D mula sa `plan.js`.
-- `app.js`: camera, controls, kalidad at render.
-- `baked.js`, `light/`: ilaw na kinuwenta sa Blender Cycles (sikat ng araw, langit at talbog ng ilaw). Kapag binago ang pader o muwebles, kailangang i-bake ulit ito.
-- `models/`, `tex/`: mga scanned na muwebles, halaman at materyales.
-- `steps.js`, `sound/`: yapak sa Lakad mode.
+- `plan.js`: every size, wall, door, window and plant. Start here to change the house.
+- `build.js`: turns `plan.js` into 3D.
+- `app.js`: cameras, controls, quality and rendering.
+- `baked.js`, `light/`: light computed in Blender Cycles (sun, sky and bounced light). Bake it again after changing walls or furniture.
+- `models/`, `tex/`: scanned furniture, plants and materials, and the car.
+- `steps.js`, `sound/`: footsteps in Walk mode.
 - `vendor/`: Three.js r160 (MIT).
 
-## Lisensya ng mga asset
+## Asset licences
 
-Poly Haven at ambientCG: CC0. EZ-Tree at Three.js: MIT. Mga yapak (`sound/`): Kenney, CC0. Mga tunog sa video: Kenney at OpenGameArt (CC0); piano: Salamander Grand Piano V3 ni Alexander Holm, CC BY 3.0.
+Poly Haven and ambientCG: CC0. EZ-Tree and Three.js: MIT. Footsteps (`sound/`): Kenney, CC0. Sounds in the video: Kenney and OpenGameArt (CC0); piano: Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0. The car was modelled for this project; it is not an official Toyota model.

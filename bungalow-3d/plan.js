@@ -1,6 +1,6 @@
 // Floor plan data. Change the house here; build.js turns it into the 3D model.
 export const S=0.5;            // metres per graph-paper square. All plan positions below are [column, row] in squares.
-export const COLS=18, ROWS=46; // lot size in squares; row 0 = likod, row 46 = kalsada
+export const COLS=18, ROWS=46; // lot size in squares; row 0 = back of the lot, row 46 = road
 export const GL=1.5;           // garage level above the road
 export const FL=1.6, WH=2.7;   // house floor above the road, ceiling height (metres)
 export const LH=4.1;           // ceiling of the living area above the floor
@@ -8,6 +8,9 @@ export const X=c=>(c-COLS/2)*S, Z=r=>(r-ROWS/2)*S;
 // driveway: climbs from the road (row 46) to the garage level at the middle of the lot (row 23), eased at both ends
 export const RAMP=[23,46];
 export const rampY=r=>{const t=Math.min(1,Math.max(0,(RAMP[1]-r)/(RAMP[1]-RAMP[0])));return .03+(GL-.03)*(t-Math.sin(t*2*Math.PI)/(2*Math.PI)*.15)};
+
+// where the car stands: middle of the car, [column,row]
+export const CAR=[14.35,13.6];
 
 // rects are [col0,row0,col1,row1]; "at" is where to stand and look in walk mode
 export const rooms=[
@@ -22,9 +25,9 @@ export const rooms=[
  {n:'Toilet 02',r:[[7.1,4.3,11.7,7.5]],f:'tile',l:[9.4,5.9],at:[8,7,10,4.6]},
  {n:'Dirty kitchen',r:[[.3,4.3,6.9,7.5]],f:'tile',l:[3.8,5.9],at:[1.3,7.2,5.6,4.6]},
  {n:'Terrace',r:[[.5,36,11.7,40]],f:'stone',l:[5.6,38],at:[11,39.4,3,36.6]},
- {n:'Garahe',r:[[12,5,17.2,23]],f:'conc',l:[14.6,14],at:[15.6,24.5,13.6,8],g:1},
+ {n:'Garage',r:[[12,5,17.2,23]],f:'conc',l:[14.6,14],at:[16.6,4.4,13.8,12.5],g:1},
  {n:'Ramp',r:[[12,23,17.2,46]],f:'conc',l:[14.6,36],at:[14.8,47,13.6,26],g:1},
- {n:'Likod',r:[[.3,.3,12,4]],f:'conc',l:[6,2],at:[10.5,2.6,2,4],g:1},
+ {n:'Back yard',r:[[.3,.3,12,4]],f:'conc',l:[6,2],at:[10.5,2.6,2,4],g:1},
 ];
 for(const o of rooms){
   o.a=o.r.reduce((s,q)=>s+(q[2]-q[0])*(q[3]-q[1]),0)*S*S;

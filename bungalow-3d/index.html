@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fil">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -62,101 +62,102 @@ ul{margin:8px 0 0;padding-left:18px;font-size:15px}li{margin-bottom:6px}
 </style>
 </head>
 <body>
-<main id="stage" aria-label="3D model ng bungalow">
-  <div id="wait"><p>Nilo-load ang mga materyales at muwebles…</p><div><i id="bar"></i></div></div>
-  <div id="shot" hidden><img alt=""><button id="shot-close">Balik sa 3D</button></div>
+<main id="stage" aria-label="3D model of the bungalow">
+  <div id="wait"><p>Loading materials and furniture…</p><div><i id="bar"></i></div></div>
+  <div id="shot" hidden><img alt=""><button id="shot-close">Back to 3D</button></div>
   <div id="views"><div class="row">
-    <button id="v-loob" data-v="loob">Loob</button>
-    <button id="v-harap" data-v="harap">Harap</button>
-    <button id="v-likod" data-v="likod">Likod</button>
+    <button id="v-loob" data-v="loob">Inside</button>
+    <button id="v-harap" data-v="harap">Front</button>
+    <button id="v-likod" data-v="likod">Back</button>
     <button id="v-plan" data-v="plan">Plan</button>
-    <button id="v-lakad" data-v="lakad">Maglakad</button>
+    <button id="v-lakad" data-v="lakad">Walk</button>
   </div></div>
   <div id="tags"></div>
   <p id="hint"></p>
   <div id="pad" hidden>
-    <button data-k="w" aria-label="Abante">↑</button><button data-k="a" aria-label="Pakaliwa">←</button><button data-k="s" aria-label="Atras">↓</button><button data-k="d" aria-label="Pakanan">→</button>
+    <button data-k="w" aria-label="Forward">↑</button><button data-k="a" aria-label="Left">←</button><button data-k="s" aria-label="Back">↓</button><button data-k="d" aria-label="Right">→</button>
   </div>
 </main>
 <aside>
   <div>
     <h1>Bungalow 3D</h1>
-    <p>Modernong bungalow, 3 bedrooms at 2 toilet and bath, sa 9 × 23 m na lote. Nakaangat ng 1.60 m ang sahig para sa baha. Lean-to ang bubong, 6° ang slope mula harap papuntang likod.</p>
+    <p>A modern bungalow with 3 bedrooms and 2 toilet and baths on a 9 × 23 m lot. The floor is raised 1.60 m against floods. The lean-to roof slopes 6° from front to back.</p>
   </div>
   <section>
-    <h2>Mga litrato</h2>
+    <h2>Pictures</h2>
     <div id="shots"></div>
   </section>
   <div class="row">
-    <button id="t-roof" aria-pressed="false">Bubong</button>
-    <button id="t-furn" aria-pressed="true">Gamit</button>
-    <button id="t-tags" aria-pressed="true">Pangalan</button>
-    <button id="t-dims" aria-pressed="true">Sukat</button>
-    <button id="t-sound" aria-pressed="true">Tunog</button>
+    <button id="t-roof" aria-pressed="false">Roof</button>
+    <button id="t-furn" aria-pressed="true">Furniture</button>
+    <button id="t-tags" aria-pressed="true">Names</button>
+    <button id="t-dims" aria-pressed="true">Dimensions</button>
+    <button id="t-sound" aria-pressed="true">Sound</button>
   </div>
   <section>
-    <h2>Mga anggulo</h2>
-    <p class="note">Labas: puwede pang iikot. Loob: puwede pang lakarin.</p>
-    <div class="row chips"><button data-a="harap">Harap</button><button data-a="harap2">Harap 2</button><button data-a="terrace">Terrace</button><button data-a="garahe">Garahe</button><button data-a="likod">Likod</button><button data-a="taas">Taas</button><button data-a="dollhouse">Walang bubong</button></div>
-    <div class="row chips"><button data-a="sala">Sala</button><button data-a="sala2">Sala 2</button><button data-a="dining">Dining</button><button data-a="kusina">Kusina</button><button data-a="kwarto">Bedroom 01</button><button data-a="kwarto2">Bedroom 02</button><button data-a="kwarto3">Bedroom 03</button><button data-a="banyo">Toilet 01</button><button data-a="banyo2">Toilet 02</button><button data-a="dirty">Dirty kitchen</button></div>
+    <h2>Camera angles</h2>
+    <p class="note">Outside angles can still be rotated. Inside angles can still be walked from.</p>
+    <div class="row chips"><button data-a="harap">Front</button><button data-a="harap2">Front 2</button><button data-a="terrace">Terrace</button><button data-a="garahe">Garage</button><button data-a="likod">Back</button><button data-a="taas">Above</button><button data-a="dollhouse">Roof off</button></div>
+    <div class="row chips"><button data-a="sala">Living</button><button data-a="sala2">Living 2</button><button data-a="dining">Dining</button><button data-a="kusina">Kitchen</button><button data-a="kwarto">Bedroom 01</button><button data-a="kwarto2">Bedroom 02</button><button data-a="kwarto3">Bedroom 03</button><button data-a="banyo">Toilet 01</button><button data-a="banyo2">Toilet 02</button><button data-a="dirty">Dirty kitchen</button></div>
   </section>
   <section>
-    <h2>Kalidad</h2>
-    <div class="row chips"><button data-q="mababa">Mababa</button><button data-q="gitna">Katamtaman</button><button data-q="mataas">Mataas</button><button data-q="ultra">Ultra</button></div>
-    <p class="note">Mababa para sa cellphone, Mataas para sa RX 6600. Kusang bumababa kung bumagal, hangga't hindi ka pumipili.</p>
+    <h2>Quality</h2>
+    <div class="row chips"><button data-q="mababa">Low</button><button data-q="gitna">Medium</button><button data-q="mataas">High</button><button data-q="ultra">Ultra</button></div>
+    <p class="note">Low suits phones, High suits an RX 6600. It steps down by itself if the page runs slowly, until you choose a level.</p>
   </section>
-  <label for="cut">Taas ng hiwa ng pader <output id="cutv" for="cut"></output>
+  <label for="cut">Wall cut height <output id="cutv" for="cut"></output>
     <input id="cut" type="range" min="0.3" max="2.7" step="0.1" value="1.5"></label>
   <section>
-    <h2>Mga kwarto</h2>
+    <h2>Rooms</h2>
     <div id="rooms"></div>
   </section>
   <section>
-    <h2>Check sa NBCP</h2>
-    <p class="note">Ginamit ang <b>R-2</b>. Bawal ang firewall sa R-1, kaya itanong muna sa munisipyo kung anong zone ang lote.</p>
-    <table><thead><tr><th>Item<th>Kailangan<th>Nasa plan</thead><tbody id="code"></tbody></table>
-    <p class="note">* Galing sa alam kong code, hindi ko pa na-check sa kopya ng IRR. Ipa-confirm sa Office of the Building Official.</p>
+    <h2>Building code check (NBCP)</h2>
+    <p class="note">Checked as <b>R-2</b>. A firewall is not allowed in R-1, so ask the municipal office which zone the lot is in first.</p>
+    <table><thead><tr><th>Item<th>Required<th>In the plan</thead><tbody id="code"></tbody></table>
+    <p class="note">* From general knowledge of the code, not yet checked against a copy of the IRR. Confirm with the Office of the Building Official.</p>
   </section>
   <section>
-    <h2>Saan galing ang mga sukat</h2>
-    <table><thead><tr><th>Sukat<th>Galing sa</thead><tbody>
-      <tr><td>Lote, 9 × 23 m<td>Sa iyo
-      <tr><td>Taas ng garahe, 1.50 m<td>Sa iyo (baha)
-      <tr><td>Setback, kisame, pinto, hallway<td>NBCP
-      <tr><td>Laki ng mga kwarto<td>Tantiya ko, mula sa drawing mo
-      <tr><td>Sahig 1.60 m, ramp 11.5 m, bubong 6°<td>Tantiya ko
-      <tr><td>Bintana, muwebles, bakod, hardin<td>Tantiya ko
-      <tr><td>Lupa at puno sa paligid<td>Imbento lang, hindi sinukat
+    <h2>Where the sizes come from</h2>
+    <table><thead><tr><th>Size<th>Source</thead><tbody>
+      <tr><td>Lot, 9 × 23 m<td>You
+      <tr><td>Garage level, 1.50 m<td>You (flood height)
+      <tr><td>Setbacks, ceilings, doors, hallway<td>NBCP
+      <tr><td>Room sizes<td>Estimated from your drawing
+      <tr><td>Floor at 1.60 m, 11.5 m ramp, 6° roof<td>Estimated
+      <tr><td>Windows, furniture, fence, garden<td>Estimated
+      <tr><td>Car, 4.43 × 1.74 m<td>Yaris Ativ, from your photo and its published size
+      <tr><td>Land and trees around the lot<td>Made up, not surveyed
     </tbody></table>
   </section>
   <section>
-    <h2>Mga binago</h2>
+    <h2>What changed from the drawing</h2>
     <ul>
-      <li>Firewall sa kaliwa, kung saan malakas ang araw. Walang bintana roon. 18 m ang haba at 0.45 m ang taas sa ibabaw ng bubong.</li>
-      <li>Sa kanan, paakyat ang driveway mula kalsada hanggang gitna ng lote, tapos pantay na ang garahe hanggang dulo, 1.50 m ang taas sa kalsada.</li>
-      <li>1.60 m ang taas ng sahig ng bahay, 10 cm ang angat sa garahe. Kung umaabot talaga sa 1.50 m ang baha, mas ligtas kung itataas pa sa 1.80 m o higit.</li>
-      <li>May terrace sa harap. Nasa likod na ang dirty kitchen, at may pinto palabas sa likod.</li>
-      <li>4.10 m ang kisame ng sala, may mahabang bintana sa taas. 2.70 m sa ibang kwarto.</li>
-      <li>May sariling toilet na ang Bedroom 01.</li>
+      <li>Firewall on the left, the side with the strong sun. It has no windows, is 18 m long and rises 0.45 m above the roof.</li>
+      <li>On the right, the driveway climbs from the road to the middle of the lot. From there the garage is level to the back, 1.50 m above the road.</li>
+      <li>The house floor is 1.60 m above the road, 10 cm above the garage. If floods really reach 1.50 m, raising it to 1.80 m or more is safer.</li>
+      <li>There is a terrace at the front. The dirty kitchen is at the back, with its own door outside.</li>
+      <li>The living area ceiling is 4.10 m high with a long row of high windows. Other rooms are 2.70 m.</li>
+      <li>Bedroom 01 has its own toilet.</li>
     </ul>
   </section>
-  <p class="note">Sukat sa loob ng pader ang nakalista sa mga kwarto. Disenyo pa lang ito: kailangan ng structural engineer para sa tambak, retaining wall at firewall. Kuha sa mismong 3D na ito ang mga litrato. CC0 ang mga materyales at muwebles (Poly Haven, ambientCG); ang mga puno ay gawa sa EZ-Tree (MIT). Yapak: Kenney (CC0). Piano sa video: Salamander Grand Piano ni Alexander Holm (CC BY 3.0).</p>
+  <p class="note">Room sizes are measured inside the walls. This is a design study: a structural engineer is needed for the fill, retaining wall and firewall. The pictures are taken from this same 3D model. Materials and furniture are CC0 (Poly Haven, ambientCG); trees are made with EZ-Tree (MIT). The car was modelled for this project and is not an official Toyota model. Footsteps: Kenney (CC0). Piano in the video: Salamander Grand Piano by Alexander Holm (CC BY 3.0).</p>
 </aside>
 
 <script type="module">
 import {rooms,fm} from './plan.js';
 const $=i=>document.getElementById(i);
-$('rooms').innerHTML=rooms.map((o,i)=>`<button id="room-${i}" data-i="${i}" aria-pressed="false"><span>${o.n}</span><small>${fm(o.w)} × ${fm(o.h)} m${o.r.length>1?' pinakamahaba':''}</small><b>${fm(o.a)} m²</b></button>`).join('');
+$('rooms').innerHTML=rooms.map((o,i)=>`<button id="room-${i}" data-i="${i}" aria-pressed="false"><span>${o.n}</span><small>${fm(o.w)} × ${fm(o.h)} m${o.r.length>1?' at the longest':''}</small><b>${fm(o.a)} m²</b></button>`).join('');
 
 // [item, required, in the plan]
-$('code').innerHTML=[['Firewall','isang gilid, max 80%','kaliwa lang, 78%'],['Taas ng firewall','0.40 m sa ibabaw ng bubong','0.45 m'],['Setback sa harap*','3.00 m','3.00 m'],['Setback sa kanan*','2.00 m','3.00 m'],['Setback sa likod*','2.00 m','2.00 m'],['Sakop ng bahay','max 60%','52%, 60% kasama ang canopy'],['Taas ng kisame','2.70 m','2.70 m'],['Bedroom','6.00 m², 2.00 m','10.35 m², 2.30 m'],['Kitchen','3.00 m², 1.50 m','7.15 m², 2.60 m'],['Dirty kitchen','3.00 m², 1.50 m','5.28 m², 1.60 m'],['Toilet and bath','1.20 m², 0.90 m*','3.68 m², 1.25 m'],['Bintana ng kwarto','10% ng sahig, min 1.00 m²','min 1.80 m²'],['Bintana ng T&amp;B','5% ng sahig','min 0.36 m²'],['Hallway*','1.10 m','1.10 m'],['Main door*','0.90 × 2.00 m','1.15 × 2.50 m'],['Baitang*','taas max 0.20 m','0.18 m'],['Parking','2.50 × 5.00 m','2.60 × 9.00 m']].map(r=>`<tr>${r.map(c=>`<td>${c}`).join('')}`).join('');
+$('code').innerHTML=[['Firewall','one side, max 80%','left side only, 78%'],['Firewall height','0.40 m above the roof','0.45 m'],['Front setback*','3.00 m','3.00 m'],['Right setback*','2.00 m','3.00 m'],['Rear setback*','2.00 m','2.00 m'],['Lot coverage','max 60%','52%, 60% with the canopy'],['Ceiling height','2.70 m','2.70 m'],['Bedroom','6.00 m², 2.00 m','10.35 m², 2.30 m'],['Kitchen','3.00 m², 1.50 m','7.15 m², 2.60 m'],['Dirty kitchen','3.00 m², 1.50 m','5.28 m², 1.60 m'],['Toilet and bath','1.20 m², 0.90 m*','3.68 m², 1.25 m'],['Bedroom window','10% of floor, min 1.00 m²','min 1.80 m²'],['Toilet window','5% of floor','min 0.36 m²'],['Hallway*','1.10 m','1.10 m'],['Main door*','0.90 × 2.00 m','1.15 × 2.50 m'],['Steps*','riser max 0.20 m','0.18 m'],['Parking','2.50 × 5.00 m','2.60 × 9.00 m']].map(r=>`<tr>${r.map(c=>`<td>${c}`).join('')}`).join('');
 
-const shots=[['plan','Plan na may sukat'],['harap','Harap'],['harap2','Harap, sa kalsada'],['terrace','Terrace'],['garahe','Garahe'],['sala','Sala at TV wall'],['sala2','Sala, paharap'],['dining','Dining'],['kusina','Kusina'],['kwarto','Bedroom 01'],['kwarto2','Bedroom 02'],['banyo','Toilet 01'],['banyo2','Toilet 02'],['dirty','Dirty kitchen'],['taas','Bubong'],['dollhouse','Walang bubong'],['likod','Likod']];
+const shots=[['plan','Plan with dimensions'],['harap','Front'],['harap2','Front, from the road'],['terrace','Terrace'],['garahe','Garage'],['sala','Living and TV wall'],['sala2','Living, towards the front'],['dining','Dining'],['kusina','Kitchen'],['kwarto','Bedroom 01'],['kwarto2','Bedroom 02'],['banyo','Toilet 01'],['banyo2','Toilet 02'],['dirty','Dirty kitchen'],['taas','Roof'],['dollhouse','Roof off'],['likod','Back']];
 $('shots').innerHTML=shots.map(([f,t],i)=>`<button id="shot-${i}" data-i="${i}"><img src="renders/${f}.jpg" alt="${t}" loading="lazy"><span>${t}</span></button>`).join('');
 $('shots').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[f,t]=shots[b.dataset.i];$('shot').querySelector('img').src=`renders/${f}.jpg`;$('shot').querySelector('img').alt=t;$('shot').hidden=false;$('shot-close').focus()};
 $('shot-close').onclick=()=>{$('shot').hidden=true};addEventListener('keydown',e=>{if(e.key==='Escape')$('shot').hidden=true});
 try{const{start}=await import('./app.js');await start()}
-catch(e){console.error(e);$('wait').innerHTML='<p>Hindi na-load ang 3D. I-check ang internet tapos i-reload ang page, o subukan sa Chrome o Safari. Puwede mo pa ring tingnan ang mga litrato.</p>'}
+catch(e){console.error(e);$('wait').innerHTML='<p>The 3D view did not load. Check your internet connection and reload the page, or try Chrome or Safari. The pictures still work.</p>'}
 </script>
 </body>
 </html>
