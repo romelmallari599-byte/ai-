@@ -45,7 +45,7 @@ const xMats=[...house.mats.filter(m=>/^x-/.test(m.name)),...new Set(extLight.chi
 house.high.traverse(m=>{if(m.isMesh&&/_glass/.test(m.material.name)&&baked.userData.env)m.material.envMap=baked.userData.env.sala});
 const extNames=new Set(extLight.children.map(m=>m.material?.name).filter(Boolean));
 // parts of the live model that the baked copy replaces
-const live=new Set(['wall','glass','roof','fascia','soffit','lamp','led','led-shade']),keep=m=>!extNames.has(m.material.name)&&(live.has(m.material.name)||/glass|^x-/i.test(m.material.name));
+const live=new Set(['wall','glass','roof','fascia','soffit','lamp','led','led-mirror','led-rim','led-shade']),keep=m=>!extNames.has(m.material.name)&&(live.has(m.material.name)||/glass|^x-/i.test(m.material.name));
 const bakedNames=new Set();baked.traverse(m=>m.isMesh&&bakedNames.add(m.material.name));
 // doors: 0 shut, 1 open. They swing open as you walk up to them.
 const pivots=baked.userData.pivots||[],door=pivots.map(()=>1),setDoor=(i,k)=>{door[i]=k;pivots[i].rotation.y=pivots[i].userData.shut*(1-k*k*(3-2*k))};
@@ -64,15 +64,23 @@ const shot=mk(T.HalfFloatType,4),acc=[mk(float?T.FloatType:T.HalfFloatType),mk(f
 const quad=new T.Mesh(new T.PlaneGeometry(2,2)),qs=new T.Scene().add(quad),qc=new T.OrthographicCamera(-1,1,1,-1,0,1);quad.frustumCulled=false;
 const vs='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const mixM=new T.ShaderMaterial({vertexShader:vs,uniforms:{a:{value:null},b:{value:null},k:{value:1}},fragmentShader:'uniform sampler2D a,b;uniform float k;varying vec2 u;void main(){gl_FragColor=vec4(mix(texture2D(a,u).rgb,min(texture2D(b,u).rgb,vec3(24.)),k),1.);}',depthTest:false,depthWrite:false,toneMapped:false});
-const outM=new T.ShaderMaterial({vertexShader:vs,uniforms:{a:{value:null},b:{value:null},k:{value:0},e:{value:1},ct:{value:1.22},wb:{value:new T.Vector3(1,1,1)}},fragmentShader:`uniform sampler2D a,b;uniform float k,e,ct;uniform vec3 wb;varying vec2 u;
+const outM=new T.ShaderMaterial({vertexShader:vs,uniforms:{a:{value:null},b:{value:null},k:{value:0},e:{value:1},ct:{value:1.22},g1:{value:null},g2:{value:null},wb:{value:new T.Vector3(1,1,1)}},fragmentShader:`uniform sampler2D a,b,g1,g2;uniform float k,e,ct;uniform vec3 wb;varying vec2 u;
 // AgX film curve with a bit more contrast, close to the Blender renders
 vec3 film(vec3 c){const mat3 A=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104),B=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116);
  c=clamp((log2(max(A*c,1e-10))+12.47393)/16.5,0.,1.);vec3 x=c*c,y=x*x;c=15.5*y*x-40.14*y*c+31.96*y-6.868*x*c+.4298*x+.1191*c-.00232;
  c=pow(max(c,0.),vec3(ct));float l=dot(c,vec3(.2126,.7152,.0722));c=l+(c-l)*1.06;c=B*c;return pow(clamp(c,0.,1.),vec3(2.2));}
-void main(){vec3 c=mix(texture2D(a,u).rgb,texture2D(b,u).rgb,k)*e*wb;vec2 q=u-.5;c*=1.-dot(q,q)*.28;gl_FragColor=vec4(film(c),1.);
+void main(){vec3 c=mix(texture2D(a,u).rgb,texture2D(b,u).rgb,k)*e*wb+texture2D(g1,u).rgb*.16+texture2D(g2,u).rgb*.10;vec2 q=u-.5;c*=1.-dot(q,q)*.28;gl_FragColor=vec4(film(c),1.);
  #include <colorspace_fragment>
 }`,depthTest:false,depthWrite:false});
-const pass=(m,t)=>{quad.material=m;renderer.setRenderTarget(t);renderer.render(qs,qc)};
+const pass0=(m,t)=>{quad.material=m;renderer.setRenderTarget(t);renderer.render(qs,qc)};
+// soft glow around lamps and bright glass, the way a lens shows them: two blurred, smaller copies of the brightest parts
+const gl1=[mk(T.HalfFloatType),mk(T.HalfFloatType),mk(T.HalfFloatType)],gl2=[mk(T.HalfFloatType),mk(T.HalfFloatType)];
+const brightM=new T.ShaderMaterial({vertexShader:vs,uniforms:{a:outM.uniforms.a,b:outM.uniforms.b,k:outM.uniforms.k,e:outM.uniforms.e,wb:outM.uniforms.wb,p:{value:new T.Vector2()}},fragmentShader:`uniform sampler2D a,b;uniform float k,e;uniform vec3 wb;uniform vec2 p;varying vec2 u;
+void main(){vec3 s=vec3(0.);for(int i=0;i<16;i++){vec2 q=u+(vec2(float(i%4),float(i/4))-1.5)*p;vec3 c=min(mix(texture2D(a,q).rgb,texture2D(b,q).rgb,k)*e*wb,vec3(40.));float l=max(c.r,max(c.g,c.b));s+=c*smoothstep(3.,9.,l)/(1.+l*.06);}gl_FragColor=vec4(s/16.,1.);}`,depthTest:false,depthWrite:false});
+const blurM=new T.ShaderMaterial({vertexShader:vs,uniforms:{a:{value:null},d:{value:new T.Vector2()}},fragmentShader:'uniform sampler2D a;uniform vec2 d;varying vec2 u;void main(){vec3 s=vec3(0.);float w=0.;for(int i=-8;i<=8;i++){float x=float(i),g=exp(-x*x/22.);s+=texture2D(a,u+d*x).rgb*g;w+=g;}gl_FragColor=vec4(s/w,1.);}',depthTest:false,depthWrite:false});
+const blur=(src,T2,st)=>{const t=T2[0];blurM.uniforms.a.value=src.texture;blurM.uniforms.d.value.set(st/t.width,0);pass0(blurM,T2[1]);blurM.uniforms.a.value=T2[1].texture;blurM.uniforms.d.value.set(0,st/t.height);pass0(blurM,T2[0])};
+const pass=(m,t)=>{if(m===outM){const w=Math.max(4,W()>>2),h=Math.max(4,H()>>2);if(gl1[0].width!==w||gl1[0].height!==h){for(const g of gl1)g.setSize(w,h);for(const g of gl2)g.setSize(Math.max(2,w>>2),Math.max(2,h>>2))}
+  brightM.uniforms.p.value.set(1/W(),1/H());pass0(brightM,gl1[2]);blur(gl1[2],gl1,1);blur(gl1[0],gl2,1);outM.uniforms.g1.value=gl1[0].texture;outM.uniforms.g2.value=gl2[0].texture}pass0(m,t)};
 const halton=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r};
 let edges=null,MAX=128,n=0,cleanAt=0,expo=1,shadowOld=true;
 const W=()=>renderer.domElement.width,H=()=>renderer.domElement.height;
@@ -147,7 +155,7 @@ for(const b of $('pad').children){b.onpointerdown=e=>{b.setPointerCapture(e.poin
 
 const extra=[[0,39.8,8.66,40.2],[11.68,36,12.1,44.6],[0,40,8.5,41.3],[0,45.5,8.2,46],[8.5,40.2,8.66,44.4]];
 // big furniture you walk around, not through
-const stuff=[[6.5,31.25,8.45,35.3],[.3,31.7,1.35,34.7],[3.75,32.3,5.05,33.6],[3.7,34.1,5.3,35.7],[3,25.8,5.9,29.3],[6.3,25.4,11.7,26.7],[10.5,26.6,11.7,30.15],[7.75,9.7,11.7,12.7],[2.8,11.7,7,12.9],[7.85,13.3,11.7,15.7],[2.8,13.1,6,14.3],[7,16.65,9.9,17.7],[7.85,19.9,11.7,22.3],[2.8,21.3,6,22.5],[7,17.9,9.9,18.95],[3,4.3,6.9,5.5],[5.5,6.3,6.8,7.5],[3.9,22.7,6.2,23.6],[7.35,4.3,8.6,5.2],[3.4,37.1,5,38.9]];
+const stuff=[[6.5,31.25,8.45,35.3],[.3,31.7,1.35,34.7],[3.75,32.3,5.05,33.6],[3.7,34.1,5.3,35.7],[3,25.8,5.9,29.3],[6.3,25.4,11.7,26.7],[10.5,26.6,11.7,30.15],[7.45,9.7,11.7,12.7],[2.8,11.7,7,12.9],[7.55,13.3,11.7,15.7],[2.8,13.1,6,14.3],[7,16.65,9.9,17.7],[7.55,19.9,11.7,22.3],[2.8,21.3,6,22.5],[7,17.9,9.9,18.95],[3,4.3,6.9,5.5],[5.5,6.3,6.8,7.5],[3.9,22.7,6.2,23.6],[7.35,4.3,8.6,5.2],[3.4,37.1,5,38.9]];
 const hit=(x,z)=>{const c=x/S+9,r=z/S+23,q=.17/S;return c<-3||c>21||r<.5||r>54||(r<46&&(c<.5||c>17.1))||extra.some(k=>c>k[0]-q&&c<k[2]+q&&r>k[1]-q&&r<k[3]+q)||(st.furn&&stuff.some(k=>c>k[0]-.2&&c<k[2]+.2&&r>k[1]-.2&&r<k[3]+.2))||solids.some(k=>c>k[0]-q&&c<k[2]+q&&r>k[1]-q&&r<k[3]+q)};
 const v=new T.Vector3();let used=[];
 const place=(l,show)=>{if(show){v.copy(l.p).project(cam);show=v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1}
