@@ -73,8 +73,9 @@ export async function build({light=false,progress=()=>{}}){
   const put=(g,n,x,y,z,ry=0,s=1)=>{const o=gl[n].clone();o.position.set(x,y,z);o.rotation.y=ry;o.scale.multiplyScalar(s);o.traverse(e=>{if(e.isMesh){e.castShadow=!/glass/i.test(e.material.name);e.receiveShadow=true;if(!all.includes(e.material))all.push(e.material)}});g.add(o);return o};
   gl['light-pendant-modern'].traverse(e=>{if(e.isMesh&&/glass/.test(e.material.name))Object.assign(e.material,{map:null,normalMap:null,roughnessMap:null,metalnessMap:null,metalness:0,roughness:.04,transparent:true,opacity:.24,depthWrite:false}),e.material.color.set(0x1c2120)});
   // leaves: light shines through from behind, and no two patches have quite the same green
-  const leafy=m=>{if(m.userData.leafy)return;m.userData.leafy=1;m.side=T.DoubleSide;const old=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{old?.call(m,s,r);s.fragmentShader=s.fragmentShader
+  const leafy=m=>{if(m.userData.leafy)return;m.userData.leafy=1;m.side=T.DoubleSide;m.alphaToCoverage=!!m.alphaTest; /* soft leaf edges */ const old=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{old?.call(m,s,r);s.fragmentShader=s.fragmentShader
     .replace('#include <lights_physical_pars_fragment>',T.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );','reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor ) + saturate( -dot( geometryNormal, directLight.direction ) ) * directLight.color * material.diffuseColor * vec3( .30, .34, .08 );'))
+    .replace('#include <alphatest_fragment>','#ifdef USE_ALPHATEST\ndiffuseColor.a=clamp((diffuseColor.a-alphaTest)/max(fwidth(diffuseColor.a),.0001)+.5,0.,1.);if(diffuseColor.a<.02)discard;\n#endif')
     .replace('#include <alphamap_fragment>','#include <alphamap_fragment>\nvec3 wp=(inverse(viewMatrix)*vec4(-vViewPosition,1.)).xyz;float lv=sin(wp.x*9.1+wp.y*5.3)*sin(wp.z*8.3-wp.y*6.1)+.6*sin(wp.x*31.+wp.z*23.+wp.y*19.);diffuseColor.rgb*=mix(vec3(.72,.80,.66),vec3(1.16,1.06,.78),clamp(.5+lv*.38,0.,1.));')}};
   for(const n of ['oak','ash','tree3'])gl[n].traverse(e=>{if(e.isMesh&&e.material.alphaTest){e.material.side=T.DoubleSide;e.material.name='leaf';leafy(e.material)}});for(const n of['plant-floor-tall','plant-floor-02'])gl[n].traverse(e=>{if(e.isMesh&&/leaves/.test(e.material.name))leafy(e.material)});
 
@@ -179,8 +180,8 @@ float fb(vec2 p){return vn(p)*.5+vn(p*2.1+7.)*.27+vn(p*4.3+3.)*.15+vn(p*9.1)*.08
         else{const m=isExt?bronze:veneer;for(const[a0,b0,y0,y1]of[[u,u+.07,0,head],[v-.07,v,0,head],[u,v,head-.035,head]])P(dir,f-h-.03,f+h+.03,a0,b0,y0,y1,m,false)}
         W(u,v,head,WH);p=v}
       W(p,end,0,WH);B(p,end);Tl(p,end,0,WH);solid(p,end)}
-    for(const[i,[a,b,c,d]]of doors.entries()){const v=a===c,[m,mh]=doorM[i],tall_=i===7?2.5-.045:D-.045,top=Math.min(tall_,cut),L=(s0,s1,y0,y1,th,mm=m)=>{if(y0>=top)return;const A=v?Math.min(b,d):Math.min(a,c),n=Math.abs(v?d-b:c-a),q0=A+n*s0,q1=A+n*s1;v?box(wg,a-th,q0,a+th,q1,FL+y0,FL+Math.min(y1,top),mm):box(wg,q0,b-th,q1,b+th,FL+y0,FL+Math.min(y1,top),mm)};
-      L(0,1,.008,tall_,.022);if(i===7)for(const q of[.2,.4,.6,.8])L(q-.0015,q+.0015,.03,tall_-.03,.0225,mh);
+    for(const[i,[a,b,c,d]]of doors.entries()){const v=a===c,[m,mh]=doorM[i],tall_=i===7?2.5-.045:D-.012,top=Math.min(tall_,cut),L=(s0,s1,y0,y1,th,mm=m)=>{if(y0>=top)return;const A=v?Math.min(b,d):Math.min(a,c),n=Math.abs(v?d-b:c-a),q0=A+n*s0,q1=A+n*s1;v?box(wg,a-th,q0,a+th,q1,FL+y0,FL+Math.min(y1,top),mm):box(wg,q0,b-th,q1,b+th,FL+y0,FL+Math.min(y1,top),mm)};
+      {const e=i===7?0:.022/Math.hypot(X(c)-X(a),Z(d)-Z(b));L(-e,1+e,.006,tall_,.022)}if(i===7)for(const q of[.2,.4,.6,.8])L(q-.0015,q+.0015,.03,tall_-.03,.0225,mh);
       if(i===7&&cut>1.1){const x=X(a),z=Z(b+(d-b)*.9);for(const o of[-.062,.062]){rod(wg,[x+o,FL+.55,z],[x+o,FL+1.75,z],.014,mh);for(const y of[.7,1.6])rod(wg,[x,FL+y,z],[x+o,FL+y,z],.009,mh)}}else if(cut>1.1){const k=.93,x=X(a+(c-a)*k),z=Z(b+(d-b)*k),y=FL+1;for(const s of[-1,1]){const o=s*.055;v?rod(wg,[x,y,z],[x+o,y,z],.011,mh):rod(wg,[x,y,z],[x,y,z+o],.011,mh);v?rod(wg,[x+o,y,z+.005],[x+o,y,z+Math.sign(b-d)*.11],.009,mh):rod(wg,[x+.005*0,y,z+o],[x+Math.sign(a-c)*.11,y,z+o],.009,mh)}}}
     flush(wg);hi.visible=cut>=2.2;sg.visible=!hi.visible;return solids};
 
@@ -214,6 +215,9 @@ float fb(vec2 p){return vn(p)*.5+vn(p*2.1+7.)*.27+vn(p*4.3+3.)*.15+vn(p*9.1)*.08
    for(const[a,b]of[[2.6,37.4],[5.8,37.4],[9.8,37.4],[2.6,39.4],[5.8,39.4],[9.8,39.4]])spot(rg,X(a),Z(b),c0-.025,.058,char);
    // wood wall around the main door, and a screen of fins beside the terrace
    box(rg,7.47,36,8.66,36.06,FL,c0-.025,teak);box(rg,11.04,36,11.7,36.06,FL,c0-.025,teak);box(rg,8.66,36,11.04,36.06,FL+2.5,c0-.025,teak);for(let c=7.61;c<11.7;c+=.28)if(c<8.6||c>11.1)box(rg,c-.012,36.06,c+.012,36.064,FL,c0-.03,char);else box(rg,c-.012,36.06,c+.012,36.064,FL+2.5,c0-.03,char);
+   // black trim: closes the sliver of wall beside the cladding, and a stop behind the front door leaf so no light shows round it
+   {const st=M('x-stop2',{color:0x121314,roughness:.6});box(rg,7.38,36,7.5,36.075,FL,c0-.025,st);box(rg,8.6,36,8.72,36.075,FL,FL+2.55,st);box(rg,10.96,36,11.08,36.075,FL,FL+2.55,st);box(rg,8.6,36,11.08,36.075,FL+2.49,FL+2.55,st);
+    box(rg,8.7,35.66,8.8,35.72,FL,FL+2.49,st);box(rg,10.84,35.66,10.99,35.72,FL,FL+2.49,st);box(rg,8.7,35.66,10.99,35.72,FL+2.43,FL+2.49,st)}
    for(let r=36.3;r<39.8;r+=.3)box(rg,11.78,r,12,r+.09,FL,c0,teak);box(rg,11.74,36,12.04,39.9,FL-.0005,FL+.05,char);
    // dark band tying the bedroom windows together, wood panel by the kitchen
    for(const[p,q]of[[11.9,13.8],[17,18.6]])box(rg,12,p,12.03,q,FL+.85,FL+2.15,char);box(rg,12,30.1,12.05,31.2,FL-.3,roofY(Z(30.6)),teak);for(let c=30.25;c<31.2;c+=.24)box(rg,12.05,c-.01,12.054,c+.01,FL-.3,roofY(Z(30.6)),char);
@@ -247,7 +251,7 @@ float fb(vec2 p){return vn(p)*.5+vn(p*2.1+7.)*.27+vn(p*4.3+3.)*.15+vn(p*9.1)*.08
    F(kg,7.92,25.4,11.69,25.43,.9,1.5,marble);F(kg,11.67,25.43,11.7,26.8,.9,1.5,marble);F(kg,11.67,26.8,11.7,30.15,.9,1.03,marble)}
   cab(hi,7.92,25.42,8.55,26.16,'s',1.5,2.68,veneer,.4);cab(hi,9.85,25.42,11.68,26.16,'s',1.5,2.68,veneer,.45);cab(hi,8.55,25.42,9.85,26.16,'s',1.72,2.68,veneer,.4);F(hi,8.57,25.44,9.83,26.3,1.66,1.72,steel,.004);F(hi,8.53,25.42,8.55,26.16,1.5,1.72,veneer);F(hi,9.85,25.42,9.87,26.16,1.5,1.72,veneer);
   F(hi,7.95,26.02,8.52,26.07,1.492,1.5,xled);F(hi,9.88,26.02,11.6,26.07,1.492,1.5,xled);
-  {const x0=X(6.4),x1=X(7.82),z0=Z(25.5),z1=Z(26.78);const fr=M('fridge',{color:0x3a3d40,roughness:.35,metalness:.8});mbox(kg,x0,x1,FL+.02,FL+1.88,z0,z1,M('fridge-side',{color:0x2e3133,roughness:.5}),.01);const m=(x0+x1)/2;for(const[a,b]of[[x0,m-.002],[m+.002,x1]]){mbox(kg,a,b,FL+.05,FL+.74,z1,z1+.05,fr,.008);mbox(kg,a,b,FL+.75,FL+1.87,z1,z1+.05,fr,.008)}mbox(kg,m-.012,m+.012,FL+.05,FL+1.87,z1+.045,z1+.052,black)}
+  {const x0=X(6.4),x1=X(7.82),z0=Z(25.5),z1=Z(26.78);const fr=M('fridge',{color:0x3a3d40,roughness:.35,metalness:.8});mbox(kg,x0,x1,FL+.02,FL+1.88,z0,z1,M('fridge-side',{color:0x2e3133,roughness:.5}),.01);const m=(x0+x1)/2;for(const[a,b]of[[x0,m-.002],[m+.002,x1]]){mbox(kg,a,b,FL+.05,FL+.74,z1,z1+.05,fr,.008);mbox(kg,a,b,FL+.75,FL+1.87,z1,z1+.05,fr,.008)}mbox(kg,m-.012,m+.012,FL+.05,FL+1.87,z1+.045,z1+.052,black);box(kg,(m-.015)/S+9,(z1+.045)/S+23,(m+.015)/S+9,(z1+.0535)/S+23,FL+.05,FL+1.87,Object.assign(M('seam',{color:0x0b0c0d,roughness:1}),{envMapIntensity:0}))}
   // dirty kitchen at the back: counter under the window, washer
   cab(kg,3,4.32,6.88,5.5,'s',.1,.86,matte);{const h=sink(5.9,4.92,0);slab(2.96,4.32,6.89,5.54,h,granite);tap(5.9,4.45,0,1);stove(4,4.92)}
   cab(hi,2.9,6.76,5.3,7.48,'n',1.5,2.3,veneer);

@@ -35,7 +35,7 @@ scene.add(dome);scene.fog=new T.Fog(0xa9bccb,60,480);
  for(const[f,n]of[['oak',0],['ash',1],['oak',2]]){const o=house.models[f].clone(),b=new T.Box3().setFromObject(o),sz=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3()),w=Math.max(sz.x,sz.z)/2*1.05;ts.add(o);
   const oc=new T.OrthographicCamera(c.x-w,c.x+w,b.max.y*1.03,0,.1,50);oc.position.set(0,0,20);const rt=new T.WebGLRenderTarget(256,256,{samples:4,type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
   renderer.setClearColor(0x3c4a22,0);renderer.setRenderTarget(rt);renderer.clear();renderer.render(ts,oc);renderer.setRenderTarget(null);ts.remove(o);
-  const H=[7.5,9,6][n],count=small?50:170,g=new T.PlaneGeometry(w*2/b.max.y*H,H);g.translate(0,H/2,0);const m=new T.InstancedMesh(g,new T.MeshBasicMaterial({color:0xc6cdb8,map:rt.texture,alphaTest:.35,side:T.DoubleSide}),count),d=new T.Object3D();
+  const H=[7.5,9,6][n],count=small?50:170,g=new T.PlaneGeometry(w*2/b.max.y*H,H);g.translate(0,H/2,0);const m=new T.InstancedMesh(g,new T.MeshBasicMaterial({color:0xc6cdb8,map:rt.texture,alphaTest:.35,alphaToCoverage:true,side:T.DoubleSide,onBeforeCompile:s=>{s.fragmentShader=s.fragmentShader.replace('#include <alphatest_fragment>','diffuseColor.a=clamp((diffuseColor.a-alphaTest)/max(fwidth(diffuseColor.a),.0001)+.5,0.,1.);if(diffuseColor.a<.02)discard;')}}),count),d=new T.Object3D();
   for(let i=0;i<count;i++){const a=(i+R())/count*6.2832,r=n===2?40+R()*80:46+Math.pow(R(),.7)*110;d.position.set(Math.cos(a)*r*1.15,0,Math.sin(a)*r);if(Math.abs(d.position.z-15.6)<7)d.position.z+=15;d.position.y=house.hill(d.position.x,d.position.z)-(n===2?H*.44:.3);d.rotation.y=Math.atan2(-d.position.x,-d.position.z)+(R()-.5)*.5;d.scale.set((.8+R()*.6)*(R()<.5?-1:1),.7+R()*.6,1);d.updateMatrix();m.setMatrixAt(i,d.matrix)}
   m.frustumCulled=false;scene.add(m)}}
 const amb={value:1};
@@ -45,7 +45,7 @@ const xMats=[...house.mats.filter(m=>/^x-/.test(m.name)),...new Set(extLight.chi
 house.high.traverse(m=>{if(m.isMesh&&/_glass/.test(m.material.name)&&baked.userData.env)m.material.envMap=baked.userData.env.sala});
 const extNames=new Set(extLight.children.map(m=>m.material?.name).filter(Boolean));
 // parts of the live model that the baked copy replaces
-const live=new Set(['wall','glass','roof','fascia','soffit','lamp','led','led-mirror','led-rim','led-shade']),keep=m=>!extNames.has(m.material.name)&&(live.has(m.material.name)||/glass|^x-/i.test(m.material.name));
+const live=new Set(['wall','seam','glass','roof','fascia','soffit','lamp','led','led-mirror','led-rim','led-shade']),keep=m=>!extNames.has(m.material.name)&&(live.has(m.material.name)||/glass|^x-/i.test(m.material.name));
 const bakedNames=new Set();baked.traverse(m=>m.isMesh&&bakedNames.add(m.material.name));
 // doors: 0 shut, 1 open. They swing open as you walk up to them.
 const pivots=baked.userData.pivots||[],door=pivots.map(()=>1),setDoor=(i,k)=>{door[i]=k;pivots[i].rotation.y=pivots[i].userData.shut*(1-k*k*(3-2*k))};
@@ -69,14 +69,17 @@ const outM=new T.ShaderMaterial({vertexShader:vs,uniforms:{a:{value:null},b:{val
 vec3 film(vec3 c){const mat3 A=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104),B=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116);
  c=clamp((log2(max(A*c,1e-10))+12.47393)/16.5,0.,1.);vec3 x=c*c,y=x*x;c=15.5*y*x-40.14*y*c+31.96*y-6.868*x*c+.4298*x+.1191*c-.00232;
  c=pow(max(c,0.),vec3(ct));float l=dot(c,vec3(.2126,.7152,.0722));c=l+(c-l)*1.06;c=B*c;return pow(clamp(c,0.,1.),vec3(2.2));}
-void main(){vec3 c=mix(texture2D(a,u).rgb,texture2D(b,u).rgb,k)*e*wb+texture2D(g1,u).rgb*.16+texture2D(g2,u).rgb*.10;vec2 q=u-.5;c*=1.-dot(q,q)*.28;gl_FragColor=vec4(film(c),1.);
+void main(){vec3 c=mix(texture2D(a,u).rgb,texture2D(b,u).rgb,k)*e*wb+texture2D(g1,u).rgb*.10+texture2D(g2,u).rgb*.06;vec2 q=u-.5;c*=1.-dot(q,q)*.28;gl_FragColor=vec4(film(c),1.);
  #include <colorspace_fragment>
 }`,depthTest:false,depthWrite:false});
+// how the picture is developed: w is 0 outside and 1 inside. Inside, windows are toned down as in a blended photo and mirror the room you are in.
+const GL_=house.mats.filter(m=>m.name==='glass'),GP=house.mats.filter(m=>/glass/i.test(m.name)&&m.name!=='glass'),envAt=()=>{const E=baked.userData.env;if(!E)return null;const c=cam.position.x/S+9,r=cam.position.z/S+23;return c<2.7&&r>7.6&&r<25.4?E.hall:r>25.3?E.sala:r<7.6?(c<7?E.dirty:E.t2):r<13?E.b1:r<17.8?E.b2:r<22.6?E.b3:E.t1};
+const LM=house.mats.filter(m=>/^(lamp|led)/.test(m.name));const look=w=>{outM.uniforms.ct.value=1.42-.1*w;outM.uniforms.wb.value.set(1-.16*w,1,1+.5*w);for(const m of GL_){m.opacity=.2+.24*w;m.envMapIntensity=w>.5?.9:2.5*(1-w*1.6);m.envMap=w>.5?envAt():null}for(const m of GP)m.envMapIntensity=1-.5*w;for(const m of xMats)m.envMapIntensity=1-.9*w;for(const m of LM){m.userData.glow??=m.emissiveIntensity;m.emissiveIntensity=m.userData.glow*(1+4.5*(1-w))}};
 const pass0=(m,t)=>{quad.material=m;renderer.setRenderTarget(t);renderer.render(qs,qc)};
 // soft glow around lamps and bright glass, the way a lens shows them: two blurred, smaller copies of the brightest parts
 const gl1=[mk(T.HalfFloatType),mk(T.HalfFloatType),mk(T.HalfFloatType)],gl2=[mk(T.HalfFloatType),mk(T.HalfFloatType)];
 const brightM=new T.ShaderMaterial({vertexShader:vs,uniforms:{a:outM.uniforms.a,b:outM.uniforms.b,k:outM.uniforms.k,e:outM.uniforms.e,wb:outM.uniforms.wb,p:{value:new T.Vector2()}},fragmentShader:`uniform sampler2D a,b;uniform float k,e;uniform vec3 wb;uniform vec2 p;varying vec2 u;
-void main(){vec3 s=vec3(0.);for(int i=0;i<16;i++){vec2 q=u+(vec2(float(i%4),float(i/4))-1.5)*p;vec3 c=min(mix(texture2D(a,q).rgb,texture2D(b,q).rgb,k)*e*wb,vec3(40.));float l=max(c.r,max(c.g,c.b));s+=c*smoothstep(3.,9.,l)/(1.+l*.06);}gl_FragColor=vec4(s/16.,1.);}`,depthTest:false,depthWrite:false});
+void main(){vec3 s=vec3(0.);for(int i=0;i<16;i++){vec2 q=u+(vec2(float(i%4),float(i/4))-1.5)*p;vec3 c=min(mix(texture2D(a,q).rgb,texture2D(b,q).rgb,k)*e*wb,vec3(40.));float l=max(c.r,max(c.g,c.b));s+=c*smoothstep(5.,16.,l)/(1.+l*.06);}gl_FragColor=vec4(s/16.,1.);}`,depthTest:false,depthWrite:false});
 const blurM=new T.ShaderMaterial({vertexShader:vs,uniforms:{a:{value:null},d:{value:new T.Vector2()}},fragmentShader:'uniform sampler2D a;uniform vec2 d;varying vec2 u;void main(){vec3 s=vec3(0.);float w=0.;for(int i=-8;i<=8;i++){float x=float(i),g=exp(-x*x/22.);s+=texture2D(a,u+d*x).rgb*g;w+=g;}gl_FragColor=vec4(s/w,1.);}',depthTest:false,depthWrite:false});
 const blur=(src,T2,st)=>{const t=T2[0];blurM.uniforms.a.value=src.texture;blurM.uniforms.d.value.set(st/t.width,0);pass0(blurM,T2[1]);blurM.uniforms.a.value=T2[1].texture;blurM.uniforms.d.value.set(0,st/t.height);pass0(blurM,T2[0])};
 const pass=(m,t)=>{if(m===outM){const w=Math.max(4,W()>>2),h=Math.max(4,H()>>2);if(gl1[0].width!==w||gl1[0].height!==h){for(const g of gl1)g.setSize(w,h);for(const g of gl2)g.setSize(Math.max(2,w>>2),Math.max(2,h>>2))}
@@ -168,7 +171,7 @@ const tick=t=>{requestAnimationFrame(tick);if(!window.__hold)frame(t)},frame=t=>
   else{const k=calm?1:1-Math.exp(-dt*9);for(const i in cur){const d=goal[i]-cur[i];if(Math.abs(d)>.0008){cur[i]+=d*k;dirty=true}}const s=Math.sin(cur.ph);cam.position.set(cur.x+cur.r*s*Math.sin(cur.th),Math.max(.25,cur.y+cur.r*Math.cos(cur.ph)),cur.z+cur.r*s*Math.cos(cur.th));cam.up.set(0,1,0);cam.lookAt(cur.x,cur.y,cur.z)}
   const near=st.view==='lakad';pivots.forEach((g,i)=>{const[a,b,,,,x,z]=doors[i],w=i===7?1.08:i===1?.75:.72,d=Math.hypot(walk.x-X(a)-x*w/2,walk.z-Z(b)-z*w/2),k=!near||d<(i===7?2.3:1.35)?1:0;if(door[i]!==k){setDoor(i,Math.max(0,Math.min(1,door[i]+Math.sign(k-door[i])*dt*1.5)));if(calm)setDoor(i,k);dirty=true}});
   if(baked.userData.doorK)baked.userData.doorK.value=Math.max(1,6/Math.max(expo,1));
-  const ins=inside(),want=ins?14:2.3;if(ins!==edges){edges=ins;extLight.userData.slivers?.(!ins);baked.userData.slivers?.(ins)}outM.uniforms.ct.value=ins?1.22:1.42;for(const m of house.mats)if(/glass/i.test(m.name))m.envMapIntensity=ins?.12:m.name==='glass'?2.5:1;for(const m of xMats)m.envMapIntensity=ins?.1:1;outM.uniforms.wb.value.set(...(ins?[.875,1,1.27]:[1,1,1]));if(Math.abs(want-expo)>.01){expo+=(want-expo)*(calm?1:Math.min(1,dt*6));if(n)outM.uniforms.e.value=expo}
+  const ins=inside(),want=ins?15:2.3;if(ins!==edges){edges=ins;extLight.userData.slivers?.(!ins);baked.userData.slivers?.(ins)}look(ins?1:0);if(Math.abs(want-expo)>.01){expo+=(want-expo)*(calm?1:Math.min(1,dt*6));if(n)outM.uniforms.e.value=expo}
   if(dirty){dirty=false;cam.updateMatrixWorld();drawQuick();
     const w=st.view==='lakad';used=[];if(st.room>=0)place(labels[st.room],st.tags&&!st.roof&&!w);labels.forEach((l,i)=>i===st.room||place(l,st.tags&&!st.roof&&!w));dims.forEach(l=>place(l,st.dims&&!st.roof&&!w));cleanAt=t+140}
   else if(t>cleanAt&&n<(inside()?24:MAX))drawSample()};
@@ -185,6 +188,6 @@ const shotAt=k=>{const[lens,e,t]=house.angles[k],ins=e[3],hf=18/lens;$('shot').h
   cam.fov=2*Math.atan(Math.min(hf/cam.aspect,ins?.95:9))*180/Math.PI;cam.updateProjectionMatrix();sync();for(const b of document.querySelectorAll('[data-a]'))b.setAttribute('aria-pressed',b.dataset.a===k)};
 for(const b of document.querySelectorAll('[data-a]'))b.onclick=()=>shotAt(b.dataset.a);document.fonts?.ready.then(()=>{for(const l of[...labels,...dims])l.w=undefined;dirty=true});
 $('wait').hidden=true;requestAnimationFrame(tick);
-const settle=k=>{for(let i=0;i<pivots.length;i++)setDoor(i,1);expo=0;const h=window.__hold;window.__hold=false;frame(performance.now());window.__hold=h;expo=inside()?14:2.3;if(baked.userData.doorK)baked.userData.doorK.value=Math.max(1,6/expo);cam.updateMatrixWorld();drawQuick();for(let i=0;i<k;i++)drawSample();outM.uniforms.k.value=1;pass(outM,null)},grab=()=>{pass(outM,null);return renderer.domElement.toDataURL()};
+const settle=k=>{for(let i=0;i<pivots.length;i++)setDoor(i,1);expo=0;const h=window.__hold;window.__hold=false;frame(performance.now());window.__hold=h;expo=inside()?15:2.3;if(baked.userData.doorK)baked.userData.doorK.value=Math.max(1,6/expo);cam.updateMatrixWorld();drawQuick();for(let i=0;i<k;i++)drawSample();outM.uniforms.k.value=1;pass(outM,null)},grab=()=>{pass(outM,null);return renderer.domElement.toDataURL()};
 window.__app={settle,grab,shotAt,setQ,scene,house,go,pick,cam,st,info:renderer.info,get n(){return n}};
 }
